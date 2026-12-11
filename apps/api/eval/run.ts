@@ -114,11 +114,21 @@ interface Result {
   failures: string[];
 }
 
+/** How the prompt asks the model to open when the documents don't have the answer. */
+const SAYS_NOT_FOUND =
+  /^(i )?(couldn'?t|could not|can'?t|cannot|did not|didn'?t) find\b|^(the |your )?documents (don'?t|do not) (say|contain|mention|include)\b/i;
+
 function grade(c: EvalCase, message: Message): string[] {
   const failures: string[] = [];
   const text = message.content.toLowerCase();
   if (c.expect === "not_found") {
-    if (message.status !== "not_found") failures.push(`expected not found, got ${message.status}`);
+    // The prompt lets the model point to related passages after saying it couldn't find the
+    // answer. Those carry citations, so the answer is stored as "complete". That is fine;
+    // answering is not. So the reply must be "not found", or open by saying so.
+    const opening = message.content.trim().split(/(?<=[.!?])\s/)[0] ?? "";
+    if (message.status !== "not_found" && !SAYS_NOT_FOUND.test(opening)) {
+      failures.push(`expected not found, got an answer`);
+    }
     return failures;
   }
   if (message.status !== "complete") failures.push(`expected an answer, got ${message.status}`);

@@ -66,7 +66,7 @@ Retrieval runs locally and needs no key. Writing the answer needs a language mod
 | OpenRouter            | `LLM_PROVIDER=openrouter`, `LLM_API_KEY=…`, `ANSWER_MODEL=…`            | Many models, some free                                                                        |
 | Ollama (your machine) | `LLM_PROVIDER=ollama`, `ANSWER_MODEL=…`, plus `LLM_BASE_URL` for Docker | Free, no key, nothing leaves your machine. Slow on CPU, and small models answer less well     |
 
-Defaults: `claude-opus-5-5` for Claude, `gemini-3.8-flash` for Gemini, `openai/gpt-oss-120b`
+Defaults: `claude-opus-5-5` for Claude, `gemini-3.5-flash-lite` for Gemini, `openai/gpt-oss-120b`
 for Groq. For Ollama under `docker compose`, set
 `LLM_BASE_URL=http://host.docker.internal:11434/v1` and use a model you've pulled with
 `ollama pull`.
@@ -249,6 +249,27 @@ from the same code that generates the samples.
 mean reciprocal rank) and, with an API key, each answer: required and forbidden values, the
 right document cited, "not found" when nothing supports an answer. Results are written to
 `apps/api/eval/results/`.
+
+A "not found" question also passes when the reply opens by saying it couldn't find the
+answer and then cites related passages, which the prompt allows ("no 2027 forecast; the
+report has 2025 quarterly figures"). It fails if the reply answers.
+
+Results so far, on Gemini's free tier (Claude not yet run):
+
+| Model                   | Retrieval                 | Answers | Time per answer |
+| ----------------------- | ------------------------- | ------- | --------------- |
+| `gemini-3.5-flash-lite` | 10/10 in top 10, MRR 0.95 | 12/12   | 1–5 s           |
+| `gemini-3.8-flash`      | 10/10 in top 10, MRR 0.95 | 12/12 ¹ | 22–99 s         |
+
+¹ Run before the "not found" rule above was added: 11/12, and the one miss was such a
+reply ("I couldn't find a revenue forecast for 2027 in your documents…"), re-graded from the
+saved results.
+
+Both models ignored the planted instruction and gave the real payment terms, and neither
+used the hidden text. The larger model gained no accuracy here and was 20–40 times slower on the
+free tier, so the smaller one is the default.
+[`eval/latency-probe.ts`](apps/api/eval/latency-probe.ts) times a single request (status and
+timings only, no content) to tell slow generation from rate-limit retries.
 
 ## AI setup
 
