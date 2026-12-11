@@ -1,6 +1,5 @@
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
-import { z } from "zod";
 import { askSchema, type ChatEvent } from "@sourced/shared";
 import type { AppContext } from "../context.js";
 import { withUser } from "../db/tx.js";
@@ -8,10 +7,6 @@ import { currentUser, idParam, parse, requireUser } from "../http/middleware.js"
 import { notFound } from "../lib/errors.js";
 import * as repo from "./repo.js";
 import type { ChatService } from "./service.js";
-
-const askBody = askSchema.extend({
-  documentIds: z.array(z.uuid()).max(50).optional(),
-});
 
 export function conversationRoutes(ctx: AppContext, chat: ChatService): Router {
   const router = Router();
@@ -70,7 +65,7 @@ export function conversationRoutes(ctx: AppContext, chat: ChatService): Router {
   router.post("/:id/messages", askLimiter, async (req, res) => {
     const user = currentUser(req);
     const id = idParam(req);
-    const { content, documentIds } = parse(askBody, req.body);
+    const { content, documentIds } = parse(askSchema, req.body);
     await chat.assertCanAsk(user.id, id); // errors here are still normal JSON responses
 
     res.status(200);

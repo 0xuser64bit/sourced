@@ -114,6 +114,8 @@ export const askSchema = z.object({
     .trim()
     .min(1, "Ask a question.")
     .max(4000, "Keep questions under 4,000 characters."),
+  /** Limit the search to these documents. Omitted: all of the user's documents. */
+  documentIds: z.array(z.uuid()).max(50).optional(),
 });
 
 export type AskInput = z.infer<typeof askSchema>;
