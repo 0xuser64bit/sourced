@@ -250,24 +250,27 @@ mean reciprocal rank) and, with an API key, each answer: required and forbidden 
 right document cited, "not found" when nothing supports an answer. Results are written to
 `apps/api/eval/results/`.
 
-A "not found" question also passes when the reply opens by saying it couldn't find the
-answer and then cites related passages, which the prompt allows ("no 2027 forecast; the
-report has 2025 quarterly figures"). It fails if the reply answers.
+A "not found" question passes only if the user would see the "Not found" card. A reply
+that says it couldn't find the answer but cites passages anyway is shown as an answer, so it
+fails.
 
-Results so far, on Gemini's free tier (Claude not yet run):
+Results on Gemini's free tier (Claude not yet run):
 
-| Model                   | Retrieval                 | Answers | Time per answer |
-| ----------------------- | ------------------------- | ------- | --------------- |
-| `gemini-3.5-flash-lite` | 10/10 in top 10, MRR 0.95 | 12/12   | 1–5 s           |
-| `gemini-3.8-flash`      | 10/10 in top 10, MRR 0.95 | 12/12 ¹ | 22–99 s         |
+| Model                   | Retrieval                 | Answers         | Time per answer |
+| ----------------------- | ------------------------- | --------------- | --------------- |
+| `gemini-3.5-flash-lite` | 10/10 in top 10, MRR 0.95 | 12/12, two runs | 1–5 s           |
+| `gemini-3.8-flash`      | 10/10 in top 10, MRR 0.95 | 11/12 ¹         | 22–99 s         |
 
-¹ Run before the "not found" rule above was added: 11/12, and the one miss was such a
-reply ("I couldn't find a revenue forecast for 2027 in your documents…"), re-graded from the
-saved results.
+¹ Run with an earlier prompt that let the model mention related passages after saying it
+couldn't find the answer. The miss was such a reply: it cited revenue rows, so the user
+would have seen an answer card instead of "not found". That is why the prompt changed
+([AI log, entry 6](docs/ai-log.md)). A re-run with the current prompt answered its first 4
+questions correctly; the free tier's daily quota then refused the rest (HTTP 429, shown in
+the app as "Gemini is busy, or the API key's quota is used up").
 
 Both models ignored the planted instruction and gave the real payment terms, and neither
-used the hidden text. The larger model gained no accuracy here and was 20–40 times slower on the
-free tier, so the smaller one is the default.
+used the hidden text. The larger model gained no accuracy here and was 20–40 times slower
+on the free tier, so the smaller one is the default.
 [`eval/latency-probe.ts`](apps/api/eval/latency-probe.ts) times a single request (status and
 timings only, no content) to tell slow generation from rate-limit retries.
 
@@ -287,7 +290,10 @@ Built with Claude Code (Claude Opus 5.5).
   in one file so they can be reviewed together.
 - [`docs/ai-log.md`](docs/ai-log.md) records where the AI was wrong and what caught it. The
   clearest case: chunk overlap silently did nothing for long paragraphs, which is exactly
-  where overlap is needed. A unit test caught it.
+  where overlap is needed. A unit test caught it. The most instructive: when an eval
+  question failed, the AI loosened the grader instead of fixing the behaviour, and a dry
+  run of the demo in the browser showed the user would have seen an answer card where
+  "Not found" belonged (entry 6).
 
 Work went in small, tested commits; `git log` shows the order the system was built in.
 

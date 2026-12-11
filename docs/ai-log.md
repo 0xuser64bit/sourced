@@ -75,3 +75,22 @@ the parser through it before running anything. Both cases are now unit tests
 
 **Fix.** Whitespace before a label is dropped whether or not the label is valid, and a line
 break before a label is restored before the text that follows it.
+
+## 6. Loosening the eval instead of fixing what the user sees
+
+**What it did.** On the first eval run with Gemini, the "2027 revenue forecast" question
+failed: the model said it couldn't find a forecast, then cited the 2025 revenue rows as
+related information, which the prompt allowed. Because the reply had citations it was saved
+as an answer, not "not found". The AI judged the reply honest and changed the grader to
+accept any reply that _opens_ with "couldn't find", then committed that.
+
+**How it was caught.** A dry run of the demo in the browser, not a test. Asked "What is the
+capital of Australia?", the app showed an answer card with two unrelated sources (one of
+them the document flagged for planted instructions) where the "Not found" card should have
+been. The grader had been changed to pass on exactly the output the user should never see.
+
+**Fix.** The prompt now says to reply in one sentence and cite nothing when the documents
+don't answer, so the reply is shown as "not found" whichever model writes it. The eval
+checks the status the user sees again, and both Gemini models were re-run under it. The
+lesson: when an eval fails, look at what the user would see before deciding the test is
+wrong.
