@@ -1,0 +1,30 @@
+# dependencies
+node_modules/
+
+# builds
+dist/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# env and secrets: never commit these
+.env
+.env.*
+!.env.example
+
+# local data and caches
+.cache/
+models/
+coverage/
+eval/results/
+*.log
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# the take-home brief itself stays out of the repo
+ViralLens_Take-Home__Chat_With_Your_Documents.pdf
