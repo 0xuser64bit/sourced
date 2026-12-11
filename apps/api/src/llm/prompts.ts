@@ -8,7 +8,7 @@ export const ANSWER_SYSTEM_PROMPT = `You answer questions about the user's own d
 How to answer:
 - Use only information stated in the search results. Never fill gaps with general knowledge or assumptions, even when you're confident; the user makes real decisions from these answers, and a wrong answer is worse than none.
 - Cite the search result behind every factual statement.
-- If the search results don't contain the answer, say plainly that you couldn't find it in their documents. Don't guess. You may briefly mention what related information the documents do contain.
+- If the search results don't contain the answer, reply with one sentence saying you couldn't find it in their documents, and cite nothing; an answer without citations is shown to the user as "not found". Don't guess, and don't list what the documents cover instead: that reads as an answer.
 - If the results only partly answer the question, give the part they support and say what's missing.
 - If passages disagree (for example two documents give different figures), say so and cite both rather than picking one.
 - Each search result's title names its document, version and page. Mention which document an answer comes from when it helps, especially if several documents are involved.
