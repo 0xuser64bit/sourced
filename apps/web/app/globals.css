@@ -1,0 +1,115 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* Ink for text and primary actions; a highlighter yellow marks everything that is a source. */
+  --color-ink: #18181b;
+  --color-mark: #fde68a;
+  --color-mark-soft: #fef3c7;
+  --color-mark-strong: #b45309;
+}
+
+@layer base {
+  html,
+  body {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-white text-zinc-900 antialiased;
+    font-feature-settings: "cv11", "ss01";
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-zinc-900;
+  }
+
+  ::selection {
+    background: var(--color-mark);
+  }
+
+  dialog::backdrop {
+    background: rgb(24 24 27 / 0.4);
+    backdrop-filter: blur(2px);
+  }
+}
+
+/* Answers and source passages rendered from Markdown. */
+@layer components {
+  .prose-answer {
+    @apply text-[15px] leading-7 text-zinc-800;
+  }
+  .prose-answer > * + * {
+    @apply mt-3;
+  }
+  .prose-answer ul {
+    @apply list-disc pl-5;
+  }
+  .prose-answer ol {
+    @apply list-decimal pl-5;
+  }
+  .prose-answer li + li {
+    @apply mt-1;
+  }
+  .prose-answer strong {
+    @apply font-semibold text-zinc-900;
+  }
+  .prose-answer h1,
+  .prose-answer h2,
+  .prose-answer h3,
+  .prose-answer h4 {
+    @apply font-semibold text-zinc-900;
+  }
+  .prose-answer code {
+    @apply rounded bg-zinc-100 px-1 py-0.5 font-mono text-[13px];
+  }
+  .prose-answer pre {
+    @apply overflow-x-auto rounded-lg bg-zinc-50 p-3 text-[13px];
+  }
+  .prose-answer pre code {
+    @apply bg-transparent p-0;
+  }
+  .prose-answer blockquote {
+    @apply border-l-2 border-zinc-200 pl-3 text-zinc-600;
+  }
+  .prose-answer table {
+    @apply block w-full overflow-x-auto text-sm;
+    border-collapse: collapse;
+  }
+  .prose-answer th,
+  .prose-answer td {
+    @apply border border-zinc-200 px-2.5 py-1.5 text-left align-top;
+  }
+  .prose-answer th {
+    @apply bg-zinc-50 font-medium;
+  }
+  .prose-answer hr {
+    @apply border-zinc-200;
+  }
+}
+
+@keyframes caret-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.streaming-caret::after {
+  content: "";
+  display: inline-block;
+  width: 0.5ch;
+  height: 1.1em;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  background: currentColor;
+  animation: caret-blink 1s steps(1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .streaming-caret::after {
+    animation: none;
+  }
+}

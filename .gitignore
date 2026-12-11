@@ -28,3 +28,6 @@ eval/results/
 
 # the take-home brief itself stays out of the repo
 ViralLens_Take-Home__Chat_With_Your_Documents.pdf
+
+# local tooling
+.claude/launch.json
