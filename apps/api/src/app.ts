@@ -3,6 +3,7 @@ import express from "express";
 import helmet from "helmet";
 import { pinoHttp } from "pino-http";
 import { authRoutes } from "./auth/routes.js";
+import { documentRoutes } from "./documents/routes.js";
 import type { AppContext } from "./context.js";
 import { checkOrigin, errorHandler, loadUser } from "./http/middleware.js";
 import { notFound } from "./lib/errors.js";
@@ -42,6 +43,7 @@ export function createApp(ctx: AppContext): express.Express {
   });
 
   app.use("/api/auth", authRoutes(ctx));
+  app.use("/api/documents", documentRoutes(ctx));
 
   app.use("/api", () => {
     throw notFound("That endpoint");

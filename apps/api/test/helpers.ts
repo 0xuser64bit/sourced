@@ -6,12 +6,17 @@ import { loadConfig } from "../src/config.js";
 import type { AppContext } from "../src/context.js";
 import { migrate } from "../src/db/migrate.js";
 import { createPool } from "../src/db/pool.js";
+import { FakeEmbedder } from "../src/embeddings/fake.js";
+import { IngestWorker } from "../src/ingest/worker.js";
 
 export const ORIGIN = "http://localhost:3000";
 
 export interface TestApp {
   ctx: AppContext;
   app: Express;
+  worker: IngestWorker;
+  /** Processes every queued ingestion job. */
+  drainJobs(): Promise<void>;
   /** Removes every user, which cascades to all of their data. */
   reset(): Promise<void>;
   close(): Promise<void>;
@@ -33,13 +38,22 @@ export async function createTestApp(
   const pool = createPool(url);
   await migrate(pool);
 
-  const base = { config, pool, logger: pino({ level: "silent" }) } as AppContext;
-  const ctx = { ...base, ...extend(base) } as AppContext;
+  const logger = pino({ level: "silent" });
+  const embedder = new FakeEmbedder();
+  const base: AppContext = { config, pool, logger, embedder, notifyIngest: () => {} };
+  const ctx: AppContext = { ...base, ...extend(base) };
+  const worker = new IngestWorker({ pool, embedder: ctx.embedder, logger, maxPages: 100, pollMs: 1000 });
   const app = createApp(ctx);
 
   return {
     ctx,
     app,
+    worker,
+    drainJobs: async () => {
+      while (await worker.runOnce()) {
+        // until the queue is empty
+      }
+    },
     reset: async () => {
       await pool.query("TRUNCATE users, ingest_jobs CASCADE");
     },

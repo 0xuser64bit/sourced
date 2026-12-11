@@ -3,6 +3,8 @@ import { loadConfig } from "./config.js";
 import type { AppContext } from "./context.js";
 import { assertRlsApplies, migrate } from "./db/migrate.js";
 import { createPool } from "./db/pool.js";
+import { LocalEmbedder } from "./embeddings/local.js";
+import { IngestWorker } from "./ingest/worker.js";
 import { logger } from "./lib/logger.js";
 
 async function main() {
@@ -13,12 +15,30 @@ async function main() {
   const applied = await migrate(pool);
   if (applied.length > 0) logger.info({ applied }, "migrations applied");
 
-  const ctx: AppContext = { config, pool, logger };
+  const embedder = new LocalEmbedder(config.EMBEDDING_MODEL, config.MODEL_CACHE_DIR);
+  const worker = new IngestWorker({
+    pool,
+    embedder,
+    logger,
+    maxPages: config.MAX_PAGES,
+    pollMs: config.WORKER_POLL_MS,
+  });
+
+  const ctx: AppContext = { config, pool, logger, embedder, notifyIngest: () => worker.wake() };
   const app = createApp(ctx);
   const server = app.listen(config.PORT, () => logger.info({ port: config.PORT }, "api listening"));
 
+  // Load the embedding model now (downloaded on first run) rather than on the first upload.
+  const t0 = Date.now();
+  embedder
+    .ready()
+    .then(() => logger.info({ model: config.EMBEDDING_MODEL, ms: Date.now() - t0 }, "embedding model ready"))
+    .catch((err: unknown) => logger.error({ err }, "embedding model failed to load"));
+  if (config.WORKER_ENABLED) worker.start();
+
   const shutdown = async (signal: string) => {
     logger.info({ signal }, "shutting down");
+    worker.stop();
     server.close();
     await pool.end().catch(() => undefined);
     process.exit(0);

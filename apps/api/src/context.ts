@@ -1,5 +1,6 @@
 import type pg from "pg";
 import type { Config } from "./config.js";
+import type { Embedder } from "./embeddings/index.js";
 import type { Logger } from "./lib/logger.js";
 
 /** Everything a request handler or the worker needs. Built once at startup (or per test). */
@@ -7,4 +8,7 @@ export interface AppContext {
   config: Config;
   pool: pg.Pool;
   logger: Logger;
+  embedder: Embedder;
+  /** Tells the ingestion worker a job is waiting, so it doesn't wait for its next poll. */
+  notifyIngest: () => void;
 }
