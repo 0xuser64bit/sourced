@@ -8,6 +8,8 @@ import { migrate } from "../src/db/migrate.js";
 import { createPool } from "../src/db/pool.js";
 import { FakeEmbedder } from "../src/embeddings/fake.js";
 import { IngestWorker } from "../src/ingest/worker.js";
+import { documentDescriber } from "../src/llm/describe.js";
+import { FakeLlm } from "./fake-llm.js";
 
 export const ORIGIN = "http://localhost:3000";
 
@@ -43,7 +45,14 @@ export async function createTestApp(
 
   const logger = pino({ level: "silent" });
   const embedder = new FakeEmbedder();
-  const base: AppContext = { config, pool, logger, embedder, notifyIngest: () => {} };
+  const base: AppContext = {
+    config,
+    pool,
+    logger,
+    embedder,
+    llm: new FakeLlm(),
+    notifyIngest: () => {},
+  };
   const ctx: AppContext = { ...base, ...extend(base) };
   const worker = new IngestWorker({
     pool,
@@ -51,6 +60,7 @@ export async function createTestApp(
     logger,
     maxPages: 100,
     pollMs: 1000,
+    ...(ctx.llm ? { describe: documentDescriber(ctx.llm) } : {}),
   });
   const app = createApp(ctx);
 

@@ -3,6 +3,8 @@ import express from "express";
 import helmet from "helmet";
 import { pinoHttp } from "pino-http";
 import { authRoutes } from "./auth/routes.js";
+import { conversationRoutes } from "./chat/routes.js";
+import { ChatService } from "./chat/service.js";
 import { documentRoutes } from "./documents/routes.js";
 import type { AppContext } from "./context.js";
 import { checkOrigin, errorHandler, loadUser } from "./http/middleware.js";
@@ -39,11 +41,12 @@ export function createApp(ctx: AppContext): express.Express {
 
   app.get("/api/health", async (_req, res) => {
     await ctx.pool.query("SELECT 1");
-    res.json({ ok: true });
+    res.json({ ok: true, answering: ctx.llm !== null });
   });
 
   app.use("/api/auth", authRoutes(ctx));
   app.use("/api/documents", documentRoutes(ctx));
+  app.use("/api/conversations", conversationRoutes(ctx, new ChatService(ctx, ctx.llm)));
 
   app.use("/api", () => {
     throw notFound("That endpoint");
