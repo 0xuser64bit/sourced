@@ -1,5 +1,9 @@
 name: sourced
 
+# Everything: `docker compose up --build`, then open http://localhost:3000.
+# Answering questions needs ANTHROPIC_API_KEY in .env (see .env.example); without it the
+# app still runs, uploads and indexes documents, and says answering is unavailable.
+
 services:
   db:
     image: pgvector/pgvector:pg17
@@ -19,6 +23,38 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
+
+  api:
+    build:
+      context: .
+      target: api
+    environment:
+      # The app role: not a superuser and can't bypass row-level security.
+      DATABASE_URL: postgres://sourced:${APP_DB_PASSWORD:-sourced_local_only}@db:5432/sourced
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANSWER_MODEL: ${ANSWER_MODEL:-claude-opus-5-5}
+      ANSWER_EFFORT: ${ANSWER_EFFORT:-medium}
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:3000}
+      # Plain http on localhost. Behind HTTPS, set this to true.
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      target: web
+      args:
+        API_URL: http://api:4000
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
 
 volumes:
   db-data:

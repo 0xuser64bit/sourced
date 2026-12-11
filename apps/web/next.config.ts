@@ -1,6 +1,10 @@
+import { fileURLToPath } from "node:url";
 import type { NextConfig } from "next";
 
-/** Where the Express API listens. The browser never talks to it directly: see rewrites. */
+/**
+ * Where the Express API listens. The browser never talks to it directly: see rewrites.
+ * Rewrites are resolved at build time, so set this when building (the Dockerfile does).
+ */
 const API_URL = process.env.API_URL ?? "http://localhost:4000";
 
 /**
@@ -35,6 +39,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // The standalone build must include the workspace packages from the repository root.
+  outputFileTracingRoot: fileURLToPath(new URL("../..", import.meta.url)),
   poweredByHeader: false,
   // Compression would buffer the answer stream (server-sent events) proxied from the API.
   compress: false,

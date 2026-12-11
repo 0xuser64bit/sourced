@@ -1,0 +1,19 @@
+# Keep secrets and local state out of the build context.
+.env
+.env.*
+!.env.example
+.git
+.claude
+.cache
+models
+node_modules
+**/node_modules
+**/dist
+**/.next
+**/*.tsbuildinfo
+coverage
+eval/results
+samples
+*.log
+.DS_Store
+ViralLens_Take-Home__Chat_With_Your_Documents.pdf
