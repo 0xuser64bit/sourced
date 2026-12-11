@@ -1,8 +1,8 @@
 name: sourced
 
 # Everything: `docker compose up --build`, then open http://localhost:3000.
-# Answering questions needs ANTHROPIC_API_KEY in .env (see .env.example); without it the
-# app still runs, uploads and indexes documents, and says answering is unavailable.
+# Answering questions needs an API key in .env (see .env.example); without one the app
+# still runs, uploads and indexes documents, and says answering is unavailable.
 
 services:
   db:
@@ -31,13 +31,20 @@ services:
     environment:
       # The app role: not a superuser and can't bypass row-level security.
       DATABASE_URL: postgres://sourced:${APP_DB_PASSWORD:-sourced_local_only}@db:5432/sourced
+      # The model provider: see "Choosing a model provider" in the README.
+      LLM_PROVIDER: ${LLM_PROVIDER:-anthropic}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-      ANSWER_MODEL: ${ANSWER_MODEL:-claude-opus-5-5}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      ANSWER_MODEL: ${ANSWER_MODEL:-}
       ANSWER_EFFORT: ${ANSWER_EFFORT:-medium}
       APP_ORIGIN: ${APP_ORIGIN:-http://localhost:3000}
       # Plain http on localhost. Behind HTTPS, set this to true.
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       LOG_LEVEL: ${LOG_LEVEL:-info}
+    # Lets the API reach a model server on this machine, e.g. Ollama.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       db:
         condition: service_healthy

@@ -182,7 +182,7 @@ describe("asking questions", () => {
         .set("Origin", ORIGIN)
         .send({ content: "hi" });
       expect(res.status).toBe(503);
-      expect(res.body.error.message).toMatch(/ANTHROPIC_API_KEY/);
+      expect(res.body.error.message).toMatch(/no AI model is set up/);
     } finally {
       await local.close();
     }

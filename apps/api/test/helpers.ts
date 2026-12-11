@@ -39,6 +39,8 @@ export async function createTestApp(
     DATABASE_URL: url,
     APP_ORIGIN: ORIGIN,
     WORKER_ENABLED: "false",
+    // Tests bring their own model; a provider set in a developer's .env must not matter.
+    LLM_PROVIDER: "",
   });
   const pool = createPool(url);
   await migrate(pool);

@@ -1,8 +1,8 @@
 /**
  * Runs the evaluation set against the real pipeline: real parsing, local embeddings, hybrid
- * search and (with ANTHROPIC_API_KEY) real answers from Claude, through the HTTP API.
+ * search and (with a model provider configured) real answers, through the HTTP API.
  *
- *   npm run eval                      # retrieval + answers (needs ANTHROPIC_API_KEY)
+ *   npm run eval                      # retrieval + answers (needs an API key, see README)
  *   npm run eval -- --retrieval-only  # retrieval only: free, offline after the model download
  *
  * Uses TEST_DATABASE_URL with a throwaway user that is deleted at the end. Results go to
@@ -20,7 +20,7 @@ import { migrate } from "../src/db/migrate.js";
 import { createPool } from "../src/db/pool.js";
 import { LocalEmbedder } from "../src/embeddings/local.js";
 import { IngestWorker } from "../src/ingest/worker.js";
-import { ClaudeLlm } from "../src/llm/claude.js";
+import { createLlm } from "../src/llm/create.js";
 import { hybridSearch } from "../src/retrieval/search.js";
 import {
   annualReportPdf,
@@ -45,23 +45,17 @@ const config = loadConfig({
   APP_ORIGIN: ORIGIN,
   WORKER_ENABLED: "false",
 });
-if (!retrievalOnly && !config.ANTHROPIC_API_KEY) {
-  throw new Error("ANTHROPIC_API_KEY is not set. Add it to .env, or run with --retrieval-only.");
+if (!retrievalOnly && !config.llm) {
+  throw new Error(
+    `No API key for LLM_PROVIDER=${config.LLM_PROVIDER}. Add one to .env, or run with --retrieval-only.`,
+  );
 }
 
 const logger = pino({ level: "silent" });
 const pool = createPool(url);
 await migrate(pool);
 const embedder = new LocalEmbedder(config.EMBEDDING_MODEL, config.MODEL_CACHE_DIR);
-const llm =
-  retrievalOnly || !config.ANTHROPIC_API_KEY
-    ? null
-    : new ClaudeLlm({
-        apiKey: config.ANTHROPIC_API_KEY,
-        model: config.ANSWER_MODEL,
-        answerEffort: config.ANSWER_EFFORT,
-        helperEffort: config.HELPER_EFFORT,
-      });
+const llm = retrievalOnly ? null : createLlm(config);
 const worker = new IngestWorker({
   pool,
   embedder,
@@ -224,7 +218,7 @@ try {
 
   const withPassage = results.filter((r) => r.retrieval);
   const summary = {
-    model: llm ? config.ANSWER_MODEL : null,
+    model: llm && config.llm ? `${config.llm.provider}/${config.llm.model}` : null,
     ingestion,
     retrieval: {
       hitAt10: `${withPassage.filter((r) => r.retrieval!.hit).length}/${withPassage.length}`,

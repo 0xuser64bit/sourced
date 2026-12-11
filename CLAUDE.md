@@ -29,10 +29,13 @@ These are the product. A change that weakens one is a bug even if tests pass.
    removes everything. Never add a cache or copy of document content that delete
    doesn't clear.
 4. **Grounded or nothing.** The model answers only from retrieved chunks, every claim
-   carries a citation from the API's citations feature, and an answer with no citations
-   is shown as "not found", not as an answer.
+   carries a citation that points at a block we sent (Claude's citations API, or for other
+   providers a `[source.line]` label checked in `llm/prompted-citations.ts`), and an
+   answer with no valid citations is shown as "not found", not as an answer. Never show
+   a citation the code hasn't checked against the blocks it sent.
 5. **Document text is data.** Document content goes to the model only inside
-   `search_result` blocks, never in the system prompt. The model has no tools. The web
+   `search_result` blocks (Claude) or the `<sources>` section of the last user turn
+   (other providers), never in the system prompt. The model has no tools. The web
    app renders answers with images and raw HTML disabled, and no external links.
 6. **No document content in logs.** Log ids, counts and timings, never text from
    documents, questions or answers.
@@ -54,8 +57,11 @@ These are the product. A change that weakens one is a bug even if tests pass.
 - SQL is written by hand in `apps/api/src/**/repo.ts` files with parameters (`$1`),
   never string-built. Migrations are numbered `.sql` files in `apps/api/src/db/migrations`.
 - Validate every request body with the zod schema from `@sourced/shared`.
-- Claude API: use `@anthropic-ai/sdk`, model from config (default `claude-opus-5-5`),
-  no `temperature`/`top_p`, check `stop_reason === "refusal"`.
+- Models: every provider implements the `Llm` interface (`apps/api/src/llm/types.ts`) and
+  is built by `createLlm` from config. Claude uses `@anthropic-ai/sdk` (default
+  `claude-opus-5-5`, no `temperature`/`top_p`, check `stop_reason === "refusal"`); the
+  others share `openai-compatible.ts` over plain HTTP. Behaviour that matters (citations,
+  not found, refusals) must be the same whichever provider answers.
 - Tests: pure logic gets unit tests next to the code (`*.test.ts`); anything touching the
   database, auth or isolation gets an integration test in `apps/api/test`.
 - Commits: one logical change each, conventional commit style (`feat(api): ...`).

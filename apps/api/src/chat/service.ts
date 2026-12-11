@@ -70,7 +70,7 @@ export class ChatService {
   async assertCanAsk(userId: string, conversationId: string): Promise<void> {
     if (!this.llm) {
       throw unavailable(
-        "Answering is unavailable: the server has no ANTHROPIC_API_KEY configured.",
+        "Answering is unavailable: no AI model is set up on the server. Add an API key to .env (see the README).",
       );
     }
     const conv = await withUser(this.ctx.pool, userId, (db) =>

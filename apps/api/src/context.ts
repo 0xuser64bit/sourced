@@ -10,7 +10,7 @@ export interface AppContext {
   pool: pg.Pool;
   logger: Logger;
   embedder: Embedder;
-  /** Null when no ANTHROPIC_API_KEY is configured: the app runs, answering is unavailable. */
+  /** Null when no model provider is configured: the app runs, answering is unavailable. */
   llm: Llm | null;
   /** Tells the ingestion worker a job is waiting, so it doesn't wait for its next poll. */
   notifyIngest: () => void;
