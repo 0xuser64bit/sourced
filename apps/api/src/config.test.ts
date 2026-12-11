@@ -19,7 +19,7 @@ describe("model provider settings", () => {
     expect(load({ LLM_PROVIDER: "gemini", LLM_API_KEY: "g" }).llm).toEqual({
       provider: "gemini",
       label: "Gemini",
-      model: "gemini-3.8-flash",
+      model: "gemini-3.5-flash-lite",
       baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
       apiKey: "g",
     });

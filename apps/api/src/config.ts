@@ -17,7 +17,9 @@ export const PROVIDERS = {
   gemini: {
     label: "Gemini",
     baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
-    defaultModel: "gemini-3.8-flash",
+    // Measured on the free tier: as accurate on our eval as gemini-3.8-flash, and answers in
+    // 1-6 s instead of 20-100 s.
+    defaultModel: "gemini-3.5-flash-lite",
   },
   groq: {
     label: "Groq",
