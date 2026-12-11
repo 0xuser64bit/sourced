@@ -60,3 +60,18 @@ citation existed. A looser assertion would have passed on the wrong row.
 
 **Fix.** The fake keeps numbers of any length. It is a reminder that grounding tests should
 check _which_ passage was cited, not just that something was.
+
+## 5. Citation labels for other providers: spaces and paragraph breaks
+
+**What it wrote.** Models without a citations API write labels like `[2.3]` after a claim,
+and a parser turns them into citations. The first version had two bugs. An invented label
+it rightly dropped left a double space behind ("Made up and"). And a label at the start of
+a line ("…first point.\n\n[1.1] Second point") swallowed the paragraph break, gluing two
+paragraphs together.
+
+**How it was caught.** Writing the expected output of each test case by hand and tracing
+the parser through it before running anything. Both cases are now unit tests
+(`apps/api/src/llm/prompted-citations.test.ts`).
+
+**Fix.** Whitespace before a label is dropped whether or not the label is valid, and a line
+break before a label is restored before the text that follows it.

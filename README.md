@@ -4,7 +4,7 @@ Chat with your own documents. Sign up, upload PDFs, Word files or Markdown, and 
 questions. Every claim in an answer links to the sentence or table row it came from. When
 the documents don't say, the app says it couldn't find the answer rather than guessing.
 
-- **Run it:** [one command](#run-it)
+- **Run it:** [one command](#run-it), with [Claude or another model provider](#choosing-a-model-provider)
 - **How it works:** [pipeline](#how-it-works) and [how each requirement is met](#the-brief-point-by-point)
 - **Why it's built this way:** [decisions and trade-offs](#decisions-and-trade-offs)
 - **Not built and why:** [left out](#what-i-left-out-and-why); **what could go wrong:** [risks](#biggest-risks)
@@ -15,7 +15,7 @@ the documents don't say, the app says it couldn't find the answer rather than gu
 You need Docker. From the repository root:
 
 ```bash
-cp .env.example .env        # then set ANTHROPIC_API_KEY in .env
+cp .env.example .env        # then add an API key: see "Choosing a model provider"
 docker compose up --build   # or: npm start
 ```
 
@@ -47,10 +47,34 @@ Node 22.13+ and Docker.
 npm install
 npm run db:up        # Postgres + pgvector on localhost:5433
 npm run dev          # API on :4000, web on :3000, both reload on change
-npm test             # 75 unit and integration tests (needs the database)
+npm test             # 105 unit and integration tests (needs the database)
 npm run typecheck && npm run lint
 npm run eval -- --retrieval-only   # offline retrieval eval; drop the flag to grade answers too
 ```
+
+## Choosing a model provider
+
+Retrieval runs locally and needs no key. Writing the answer needs a language model: set
+`LLM_PROVIDER` and a key in `.env`, then restart (`docker compose up -d`).
+
+| Provider              | `.env`                                                                  | Cost and data                                                                                 |
+| --------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Claude (default)      | `ANTHROPIC_API_KEY=…`                                                   | Paid per use. Best answers, and citations checked by the API itself                           |
+| Google Gemini         | `LLM_PROVIDER=gemini`, `LLM_API_KEY=…`                                  | Free tier (key from Google AI Studio). Free-tier content is used to improve Google's products |
+| Groq                  | `LLM_PROVIDER=groq`, `LLM_API_KEY=…`                                    | Free tier with rate limits                                                                    |
+| OpenAI                | `LLM_PROVIDER=openai`, `LLM_API_KEY=…`, `ANSWER_MODEL=…`                | Paid per use                                                                                  |
+| OpenRouter            | `LLM_PROVIDER=openrouter`, `LLM_API_KEY=…`, `ANSWER_MODEL=…`            | Many models, some free                                                                        |
+| Ollama (your machine) | `LLM_PROVIDER=ollama`, `ANSWER_MODEL=…`, plus `LLM_BASE_URL` for Docker | Free, no key, nothing leaves your machine. Slow on CPU, and small models answer less well     |
+
+Defaults: `claude-opus-5-5` for Claude, `gemini-3.8-flash` for Gemini, `openai/gpt-oss-120b`
+for Groq. For Ollama under `docker compose`, set
+`LLM_BASE_URL=http://host.docker.internal:11434/v1` and use a model you've pulled with
+`ollama pull`.
+
+Every provider goes through the same checks: citations must point at passages we sent,
+and an answer without valid citations is shown as "not found". A weaker model gives more
+"not found" answers, not more wrong ones. Only use free tiers with documents you don't mind
+the provider seeing.
 
 ## How it works
 
@@ -59,13 +83,13 @@ Upload ─► API stores the file and queues a job (one transaction)
             │
 Worker  ◄───┘  parse (PDF layout / DOCX / Markdown) ─► table-aware chunks
                ─► embed locally (multilingual-e5-small) ─► chunks + vectors + full-text index
-               ─► short overview and suggested questions (Claude, low effort)
+               ─► short overview and suggested questions (the model, low effort)
 
-Question ─► rewrite follow-ups into a standalone query (Claude, low effort)
+Question ─► rewrite follow-ups into a standalone query (the model, low effort)
          ─► hybrid search: pgvector cosine + Postgres full text, fused with RRF
             (only the current version of documents that are ready, only this user's)
          ─► top 10 chunks, each split into sentence and table-row blocks
-         ─► Claude with the chunks as search_result blocks, citations on
+         ─► the model, with the chunks as citable blocks (Claude: search_result blocks)
          ─► streamed to the browser (SSE): text, then each citation as it is made
          ─► saved; an answer with no citations is stored and shown as "not found"
 ```
@@ -76,7 +100,7 @@ Question ─► rewrite follow-ups into a standalone query (Claude, low effort)
 | Web             | `apps/web`: Next.js 16 (App Router), Tailwind 4                                            |
 | Shared contract | `packages/shared`: zod schemas for every request and response, used by both sides          |
 | Data            | Postgres 17 + pgvector: users, sessions, files, chunks, vectors, jobs, chats. Nothing else |
-| Models          | Claude Opus 5.5 for answers; local `multilingual-e5-small` for embeddings                  |
+| Models          | Claude Opus 5.5 by default, or any OpenAI-compatible provider; local embeddings            |
 
 **Ingestion** ([`apps/api/src/ingest`](apps/api/src/ingest)). PDFs are rebuilt from
 positioned text runs: lines, columns, headings (by font size and numbering), lists, running
@@ -89,9 +113,11 @@ heading. Jobs live in Postgres (`FOR UPDATE SKIP LOCKED`), retry with backoff, a
 from a crashed worker.
 
 **Answering** ([`apps/api/src/chat`](apps/api/src/chat),
-[`apps/api/src/llm`](apps/api/src/llm)). Retrieved chunks go to Claude as `search_result`
-blocks with citations enabled. Each chunk is split into sentence blocks and table-row
-blocks, so a citation points at a sentence or a row, not a whole page. The quoted text shown
+[`apps/api/src/llm`](apps/api/src/llm)). Each retrieved chunk is split into sentence blocks
+and table-row blocks, so a citation points at a sentence or a row, not a whole page. Claude
+gets them as `search_result` blocks with citations enabled. Other providers get them as
+labelled lines (`[2.3]` = source 2, line 3) and cite those labels; our code checks every
+label against what it sent and drops any that don't match. The quoted text shown
 to the user is rebuilt from our own stored blocks (a cited table row gets its header row),
 so a quote can't be invented. Sources are numbered in the order they're first used, and
 `⟦cN⟧` markers are placed right after the text they support.
@@ -132,11 +158,19 @@ rankings without tuning score scales.
 afterwards by user, version and status can silently drop the right chunk. Past roughly
 100k chunks per user, add HNSW with iterative scans.
 
-**Claude's citations feature, not "please cite [1]".** With `search_result` blocks the API
-returns citations as block ranges it has checked against the input, so a citation can't
-point at text that wasn't sent. Splitting chunks into sentence and row blocks makes those
-citations precise. Treating "no citations" as "not found" turns grounding into a rule the
-UI can depend on.
+**Citations the code checks, not "please cite [1]".** With Claude's `search_result` blocks
+the API returns citations as block ranges it has checked against the input, so a citation
+can't point at text that wasn't sent. For other providers our parser does that check: a
+label must name a line we sent, or it's dropped. Splitting chunks into sentence and row
+blocks makes citations precise. Treating "no valid citations" as "not found" turns
+grounding into a rule the UI can depend on, whichever model wrote the answer.
+
+**Claude by default, other providers allowed.** Answer quality is the product, so the
+default is the strongest model with a built-in citations API. But not every user has an
+Anthropic key, so any OpenAI-compatible provider works too (Gemini and Groq have free
+tiers; Ollama runs locally with no key). The guarantees (checked citations, "not found",
+data-only documents) live in our code, not in the model, so they hold for every provider.
+Smaller models will say "not found" more often, which is the safe way to fail.
 
 **A new version replaces the old at once, with no overlap.** While version 2 is processing,
 that document doesn't answer at all. A short gap is better than an answer from the outdated
@@ -144,7 +178,7 @@ version, which is exactly what the user asked to avoid. Old answers keep their q
 marked as from an earlier version, because they're the user's history. Deleting the
 document redacts them.
 
-**Model settings.** Opus 5.5 at `effort: medium` for answers (accuracy is the product) and
+**Model settings (Claude).** Opus 5.5 at `effort: medium` for answers (accuracy is the product) and
 `low` for query rewriting and overviews. No sampling parameters. **Server-side refusal
 fallbacks are on** (`server-side-fallback-2026-07-01`, `fallbacks: "default"`): if the
 model's safety classifier declines, the API continues on a fallback model in the same
@@ -194,9 +228,11 @@ the tab stops the model call and saves "stopped before it finished".
    The real protections are structural: documents are only data, the model has no tools,
    and the UI renders no links or HTML.
 5. **"Gone" stops at this database.** Postgres backups and WAL keep deleted data until they
-   rotate, and questions and passages sent to the Claude API fall under Anthropic's
-   retention policy. A production deployment should set backup retention to match its
-   promise and use a zero-data-retention agreement.
+   rotate, and questions and passages sent to the model provider fall under its retention
+   policy. **Free tiers can be worse:** Gemini's free tier says content is used to improve
+   Google's products. Use free tiers with sample documents only. A production deployment
+   should set backup retention to match its promise and use a paid tier with a
+   zero-data-retention agreement, or a local model.
 6. **Cost and latency.** Each question makes up to two model calls, and an Opus answer takes
    a few seconds. `ANSWER_MODEL` and `ANSWER_EFFORT` are configuration, and the eval can
    measure a cheaper setting before it ships.
@@ -241,9 +277,12 @@ All settings are environment variables, validated at startup
 
 | Variable                     | Default                 | Meaning                                                            |
 | ---------------------------- | ----------------------- | ------------------------------------------------------------------ |
-| `ANTHROPIC_API_KEY`          | none                    | Needed to answer questions                                         |
-| `ANSWER_MODEL`               | `claude-opus-5-5`       | Model for answers                                                  |
-| `ANSWER_EFFORT`              | `medium`                | `low` to `max`                                                     |
+| `LLM_PROVIDER`               | `anthropic`             | See [Choosing a model provider](#choosing-a-model-provider)        |
+| `ANTHROPIC_API_KEY`          | none                    | Claude's key                                                       |
+| `LLM_API_KEY`                | none                    | The key for any other provider (Ollama needs none)                 |
+| `ANSWER_MODEL`               | per provider            | Model for answers                                                  |
+| `LLM_BASE_URL`               | per provider            | Only to change the provider's address                              |
+| `ANSWER_EFFORT`              | `medium`                | Claude only: `low` to `max`                                        |
 | `APP_ORIGIN`                 | `http://localhost:3000` | Origin allowed to make state-changing requests                     |
 | `COOKIE_SECURE`              | `true` in production    | Compose sets `false` for http://localhost; set `true` behind HTTPS |
 | `MAX_UPLOAD_MB`, `MAX_PAGES` | `25`, `2000`            | Upload limits                                                      |
