@@ -89,7 +89,10 @@ describe("auth", () => {
       db.query("INSERT INTO conversations (user_id, title) VALUES ($1, 'secret plans')", [user.id]),
     );
 
-    const wrongPw = await agent.delete("/api/auth/account").set("Origin", ORIGIN).send({ password: "nope" });
+    const wrongPw = await agent
+      .delete("/api/auth/account")
+      .set("Origin", ORIGIN)
+      .send({ password: "nope" });
     expect(wrongPw.status).toBe(401);
 
     const res = await agent
@@ -100,7 +103,9 @@ describe("auth", () => {
 
     const users = await t.ctx.pool.query("SELECT 1 FROM users WHERE id = $1", [user.id]);
     expect(users.rowCount).toBe(0);
-    const convs = await withUser(t.ctx.pool, user.id, (db) => db.query("SELECT 1 FROM conversations"));
+    const convs = await withUser(t.ctx.pool, user.id, (db) =>
+      db.query("SELECT 1 FROM conversations"),
+    );
     expect(convs.rowCount).toBe(0);
     expect((await agent.get("/api/auth/me")).status).toBe(401);
   });
@@ -114,7 +119,9 @@ describe("row-level security", () => {
       db.query("INSERT INTO conversations (user_id, title) VALUES ($1, 'A only')", [a.user.id]),
     );
 
-    const seenByB = await withUser(t.ctx.pool, b.user.id, (db) => db.query("SELECT * FROM conversations"));
+    const seenByB = await withUser(t.ctx.pool, b.user.id, (db) =>
+      db.query("SELECT * FROM conversations"),
+    );
     expect(seenByB.rowCount).toBe(0);
     const seenWithoutUser = await t.ctx.pool.query("SELECT * FROM conversations");
     expect(seenWithoutUser.rowCount).toBe(0);

@@ -63,7 +63,11 @@ export async function deleteUser(pool: pg.Pool, id: string): Promise<void> {
 
 const hashToken = (token: string) => createHash("sha256").update(token).digest();
 
-export async function createSession(pool: pg.Pool, userId: string, ttlDays: number): Promise<string> {
+export async function createSession(
+  pool: pg.Pool,
+  userId: string,
+  ttlDays: number,
+): Promise<string> {
   const token = randomBytes(32).toString("base64url");
   await pool.query(
     `INSERT INTO sessions (token_hash, user_id, expires_at)

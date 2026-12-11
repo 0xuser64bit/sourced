@@ -16,7 +16,10 @@ export interface UploadedFile {
 /** Keeps the name a person recognises, minus paths and control characters. */
 export function cleanFilename(name: string): string {
   const base = path.basename(name.replace(/\\/g, "/"));
-  const cleaned = base.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 200);
+  const cleaned = base
+    .replace(/[\u0000-\u001f\u007f]/g, "")
+    .trim()
+    .slice(0, 200);
   return cleaned || "Untitled";
 }
 
@@ -58,7 +61,11 @@ export async function uploadDocument(
   const doc = await withUser(ctx.pool, userId, async (db) => {
     const dup = await repo.findDuplicate(db, userId, prepared.filename, prepared.sha256);
     if (dup.sameContent) {
-      throw conflictBody("SAME_CONTENT", `You've already uploaded this exact file as “${dup.sameContent.title}”.`, dup.sameContent);
+      throw conflictBody(
+        "SAME_CONTENT",
+        `You've already uploaded this exact file as “${dup.sameContent.title}”.`,
+        dup.sameContent,
+      );
     }
     if (dup.sameName && !opts.keepBoth) {
       throw conflictBody(

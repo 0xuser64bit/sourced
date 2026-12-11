@@ -35,10 +35,18 @@ export async function parseDocx(data: Uint8Array): Promise<ParsedDocument> {
         if (text) blocks.push({ kind: "paragraph", text, page: null });
       } else if (tag === "li") {
         // Nested lists are walked separately so their items don't merge into the parent.
-        const own = el.children.filter((c) => !(c.type === "tag" && ["ul", "ol"].includes((c as Element).name)));
-        const text = own.map((c) => textOf(c)).join(" ").replace(/\s+/g, " ").trim();
+        const own = el.children.filter(
+          (c) => !(c.type === "tag" && ["ul", "ol"].includes((c as Element).name)),
+        );
+        const text = own
+          .map((c) => textOf(c))
+          .join(" ")
+          .replace(/\s+/g, " ")
+          .trim();
         if (text) blocks.push({ kind: "paragraph", text: `• ${text}`, page: null });
-        walk(el.children.filter((c) => c.type === "tag" && ["ul", "ol"].includes((c as Element).name)));
+        walk(
+          el.children.filter((c) => c.type === "tag" && ["ul", "ol"].includes((c as Element).name)),
+        );
       } else if (tag === "table") {
         const rows = tableRows(el);
         if (rows.length > 0) blocks.push({ kind: "table", rows, page: null, pageEnd: null });
@@ -69,7 +77,10 @@ function tableRows(table: Element): string[][] {
       const c = child as Element;
       if (c.name === "tr") {
         const cells = c.children
-          .filter((cell): cell is Element => cell.type === "tag" && ["td", "th"].includes((cell as Element).name))
+          .filter(
+            (cell): cell is Element =>
+              cell.type === "tag" && ["td", "th"].includes((cell as Element).name),
+          )
           .map((cell) => textOf(cell));
         if (cells.some((t) => t.length > 0)) rows.push(cells);
       } else if (c.name !== "table") {

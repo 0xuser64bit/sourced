@@ -23,7 +23,9 @@ export class LocalEmbedder implements Embedder {
     this.extractor ??= (async () => {
       const { env, pipeline } = await import("@huggingface/transformers");
       env.cacheDir = path.resolve(this.cacheDir);
-      const extractor = (await pipeline("feature-extraction", this.model, { dtype: "q8" })) as FeatureExtractionPipeline;
+      const extractor = (await pipeline("feature-extraction", this.model, {
+        dtype: "q8",
+      })) as FeatureExtractionPipeline;
       this.tokenizer = extractor.tokenizer;
       return extractor;
     })();
@@ -44,7 +46,10 @@ export class LocalEmbedder implements Embedder {
     const extractor = await this.load();
     const out: number[][] = [];
     for (let i = 0; i < texts.length; i += BATCH_SIZE) {
-      const tensor = await extractor(texts.slice(i, i + BATCH_SIZE), { pooling: "mean", normalize: true });
+      const tensor = await extractor(texts.slice(i, i + BATCH_SIZE), {
+        pooling: "mean",
+        normalize: true,
+      });
       out.push(...(tensor.tolist() as number[][]));
     }
     return out;

@@ -1,7 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { buildLines, measureFonts, pageBlocks, removeRunningHeaders, type PageRuns, type Run } from "./pdf-layout.js";
+import {
+  buildLines,
+  measureFonts,
+  pageBlocks,
+  removeRunningHeaders,
+  type PageRuns,
+  type Run,
+} from "./pdf-layout.js";
 
-const run = (text: string, x: number, y: number, size = 10, width = text.length * size * 0.5): Run => ({
+const run = (
+  text: string,
+  x: number,
+  y: number,
+  size = 10,
+  width = text.length * size * 0.5,
+): Run => ({
   text,
   x,
   y,
@@ -17,7 +30,12 @@ const layout = (p: PageRuns) => {
 describe("pdf layout", () => {
   it("keeps a bullet with its text instead of splitting it into a table column", () => {
     const blocks = layout(
-      page([run("•", 72, 700), run("First item of the list", 100, 700), run("•", 72, 686), run("Second item", 100, 686)]),
+      page([
+        run("•", 72, 700),
+        run("First item of the list", 100, 700),
+        run("•", 72, 686),
+        run("Second item", 100, 686),
+      ]),
     );
     expect(blocks).toEqual([
       { kind: "paragraph", text: "• First item of the list", page: 1 },
@@ -56,17 +74,28 @@ describe("pdf layout", () => {
 
   it("treats a single multi-column line as text, not a one-row table", () => {
     const blocks = layout(page([run("Invoice 1042", 72, 700), run("Date: 3 May 2025", 400, 700)]));
-    expect(blocks).toEqual([{ kind: "paragraph", text: "Invoice 1042 | Date: 3 May 2025", page: 1 }]);
+    expect(blocks).toEqual([
+      { kind: "paragraph", text: "Invoice 1042 | Date: 3 May 2025", page: 1 },
+    ]);
   });
 
   it("removes lines repeated in the page margins", () => {
     const pages = [1, 2, 3, 4].map((n) => {
-      const p = page([run("ACME Corp internal", 72, 770, 8), run(`Body text of page ${n}.`, 72, 400), run(`${n}`, 300, 20, 8)], n);
+      const p = page(
+        [
+          run("ACME Corp internal", 72, 770, 8),
+          run(`Body text of page ${n}.`, 72, 400),
+          run(`${n}`, 300, 20, 8),
+        ],
+        n,
+      );
       return { page: p, lines: buildLines(p) };
     });
     removeRunningHeaders(pages);
     for (const { lines } of pages) {
-      expect(lines.map((l) => l.segments.map((s) => s.text).join(" "))).toEqual([expect.stringMatching(/^Body text/)]);
+      expect(lines.map((l) => l.segments.map((s) => s.text).join(" "))).toEqual([
+        expect.stringMatching(/^Body text/),
+      ]);
     }
   });
 });

@@ -13,7 +13,8 @@ import { parsePdf } from "./pdf.js";
 import type { Block } from "./types.js";
 
 const opts = { maxPages: 100 };
-const tables = (blocks: Block[]) => blocks.filter((b): b is Extract<Block, { kind: "table" }> => b.kind === "table");
+const tables = (blocks: Block[]) =>
+  blocks.filter((b): b is Extract<Block, { kind: "table" }> => b.kind === "table");
 const allText = (blocks: Block[]) =>
   blocks.map((b) => (b.kind === "table" ? b.rows.flat().join(" ") : b.text)).join("\n");
 
@@ -29,14 +30,19 @@ describe("parsePdf: annual report with a dense table", () => {
 
     // Every cell sits in its own column, e.g. Japan's Q3 figure.
     const japan = REGIONS.indexOf("Japan");
-    expect(table!.rows[japan + 1]).toEqual(["Japan", ...[1, 2, 3, 4].map((q) => revenue(japan, q).toLocaleString("en-US"))]);
+    expect(table!.rows[japan + 1]).toEqual([
+      "Japan",
+      ...[1, 2, 3, 4].map((q) => revenue(japan, q).toLocaleString("en-US")),
+    ]);
     expect(table!.page).toBe(1);
     expect(table!.pageEnd).toBe(2);
   });
 
   it("detects headings and drops running headers and page numbers", async () => {
     const { blocks } = await parsePdf(await annualReportPdf(), opts);
-    const headings = blocks.filter((b) => b.kind === "heading").map((b) => (b as { text: string }).text);
+    const headings = blocks
+      .filter((b) => b.kind === "heading")
+      .map((b) => (b as { text: string }).text);
     expect(headings).toEqual([
       "Northwind Traders Annual Report 2025",
       "1. Revenue by region",
@@ -56,7 +62,9 @@ describe("parsePdf: annual report with a dense table", () => {
     }
     expect(tableChunks.at(-1)!.pageEnd).toBe(2);
     // No row is lost or duplicated between chunks.
-    const rows = tableChunks.flatMap((c) => c.content.split("\n").filter((l) => l.startsWith("| ") && !/Region|---/.test(l)));
+    const rows = tableChunks.flatMap((c) =>
+      c.content.split("\n").filter((l) => l.startsWith("| ") && !/Region|---/.test(l)),
+    );
     expect(rows).toHaveLength(REGIONS.length);
   });
 });
@@ -75,7 +83,9 @@ describe("parsePdf: untrusted and unusual files", () => {
     const text = allText(blocks);
     expect(text.indexOf("left column")).toBeLessThan(text.indexOf("right column"));
     // No line mixes the two columns.
-    expect(blocks.some((b) => b.kind !== "table" && /left column.*right column/.test(b.text))).toBe(false);
+    expect(blocks.some((b) => b.kind !== "table" && /left column.*right column/.test(b.text))).toBe(
+      false,
+    );
   });
 
   it("explains that scanned PDFs have no text", async () => {
@@ -87,7 +97,9 @@ describe("parsePdf: untrusted and unusual files", () => {
   });
 
   it("rejects files that aren't PDFs and enforces the page limit", async () => {
-    await expect(parsePdf(new TextEncoder().encode("%PDF-1.7 garbage"), opts)).rejects.toThrow(/couldn't be read/);
+    await expect(parsePdf(new TextEncoder().encode("%PDF-1.7 garbage"), opts)).rejects.toThrow(
+      /couldn't be read/,
+    );
     await expect(parsePdf(await annualReportPdf(), { maxPages: 2 })).rejects.toThrow(/limit is 2/);
   });
 });

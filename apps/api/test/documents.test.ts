@@ -20,7 +20,8 @@ async function uploadReady(agent: Agent, name: string, data: Buffer): Promise<Do
   const res = await upload(agent, name, data);
   expect(res.status).toBe(202);
   await t.drainJobs();
-  const doc = (await agent.get(`/api/documents/${res.body.document.id}`)).body.document as DocumentInfo;
+  const doc = (await agent.get(`/api/documents/${res.body.document.id}`)).body
+    .document as DocumentInfo;
   expect(doc.status).toBe("ready");
   return doc;
 }
@@ -40,12 +41,21 @@ describe("upload and ingestion", () => {
     const { agent } = await signUp(t.app, "a@example.com");
     const res = await upload(agent, "Annual report.pdf", await annualReportPdf());
     expect(res.status).toBe(202);
-    expect(res.body.document).toMatchObject({ title: "Annual report", status: "queued", version: 1 });
+    expect(res.body.document).toMatchObject({
+      title: "Annual report",
+      status: "queued",
+      version: 1,
+    });
 
     await t.drainJobs();
     const { documents } = (await agent.get("/api/documents")).body as { documents: DocumentInfo[] };
     expect(documents).toHaveLength(1);
-    expect(documents[0]).toMatchObject({ status: "ready", pageCount: 3, progress: null, error: null });
+    expect(documents[0]).toMatchObject({
+      status: "ready",
+      pageCount: 3,
+      progress: null,
+      error: null,
+    });
     expect(documents[0]!.chunkCount).toBeGreaterThan(2);
   });
 
@@ -53,7 +63,8 @@ describe("upload and ingestion", () => {
     const { agent } = await signUp(t.app, "a@example.com");
     const res = await upload(agent, "scan.pdf", await scannedPdf());
     await t.drainJobs();
-    const doc = (await agent.get(`/api/documents/${res.body.document.id}`)).body.document as DocumentInfo;
+    const doc = (await agent.get(`/api/documents/${res.body.document.id}`)).body
+      .document as DocumentInfo;
     expect(doc.status).toBe("failed");
     expect(doc.error).toMatch(/scanned/);
   });
@@ -106,7 +117,9 @@ describe("privacy between users", () => {
     expect((await b.agent.get(`/api/documents/${doc.id}`)).status).toBe(404);
     expect((await b.agent.get(`/api/documents/${doc.id}/file`)).status).toBe(404);
     expect((await b.agent.get(`/api/documents/${doc.id}/delete-impact`)).status).toBe(404);
-    expect((await b.agent.delete(`/api/documents/${doc.id}`).set("Origin", ORIGIN)).status).toBe(404);
+    expect((await b.agent.delete(`/api/documents/${doc.id}`).set("Origin", ORIGIN)).status).toBe(
+      404,
+    );
     const replace = await b.agent
       .post(`/api/documents/${doc.id}/versions`)
       .set("Origin", ORIGIN)
@@ -114,7 +127,10 @@ describe("privacy between users", () => {
     expect(replace.status).toBe(404);
 
     // Nothing B did touched A's document.
-    expect((await a.agent.get(`/api/documents/${doc.id}`)).body.document).toMatchObject({ version: 1, status: "ready" });
+    expect((await a.agent.get(`/api/documents/${doc.id}`)).body.document).toMatchObject({
+      version: 1,
+      status: "ready",
+    });
     // And B can't read A's chunks even with a query that has no WHERE clause.
     const leaked = await withUser(t.ctx.pool, b.user.id, (db) => db.query("SELECT 1 FROM chunks"));
     expect(leaked.rowCount).toBe(0);
@@ -130,9 +146,14 @@ describe("new versions", () => {
   it("replaces the old version's text immediately and completely", async () => {
     const { agent, user } = await signUp(t.app, "a@example.com");
     const v1 = await uploadReady(agent, "policy.md", policyText(1));
-    expect((await chunkTexts(user.id, v1.id)).some((c) => c.content.includes("30 days"))).toBe(true);
+    expect((await chunkTexts(user.id, v1.id)).some((c) => c.content.includes("30 days"))).toBe(
+      true,
+    );
 
-    const res = await agent.post(`/api/documents/${v1.id}/versions`).set("Origin", ORIGIN).attach("file", policyText(2), "policy.md");
+    const res = await agent
+      .post(`/api/documents/${v1.id}/versions`)
+      .set("Origin", ORIGIN)
+      .attach("file", policyText(2), "policy.md");
     expect(res.status).toBe(202);
     expect(res.body.document).toMatchObject({ id: v1.id, version: 2, status: "queued" });
 
@@ -159,7 +180,10 @@ describe("new versions", () => {
     const v1Job = await t.worker.claim();
     expect(v1Job?.version).toBe(1);
     // ...when the user uploads version 2.
-    await agent.post(`/api/documents/${id}/versions`).set("Origin", ORIGIN).attach("file", policyText(2), "policy.md");
+    await agent
+      .post(`/api/documents/${id}/versions`)
+      .set("Origin", ORIGIN)
+      .attach("file", policyText(2), "policy.md");
     // Version 1 finishes late: its chunks must not be stored.
     await t.worker.process(v1Job!);
     expect(await chunkTexts(user.id, id)).toEqual([]);
@@ -167,13 +191,19 @@ describe("new versions", () => {
     await t.drainJobs();
     const chunks = await chunkTexts(user.id, id);
     expect(chunks.every((c) => c.version === 2 && !c.content.includes("30 days"))).toBe(true);
-    expect((await agent.get(`/api/documents/${id}`)).body.document).toMatchObject({ version: 2, status: "ready" });
+    expect((await agent.get(`/api/documents/${id}`)).body.document).toMatchObject({
+      version: 2,
+      status: "ready",
+    });
   });
 
   it("refuses a new version identical to the current one", async () => {
     const { agent } = await signUp(t.app, "a@example.com");
     const doc = await uploadReady(agent, "policy.md", policyText(1));
-    const res = await agent.post(`/api/documents/${doc.id}/versions`).set("Origin", ORIGIN).attach("file", policyText(1), "policy.md");
+    const res = await agent
+      .post(`/api/documents/${doc.id}/versions`)
+      .set("Origin", ORIGIN)
+      .attach("file", policyText(1), "policy.md");
     expect(res.status).toBe(409);
     expect(res.body.error.message).toMatch(/identical to the current version/);
   });
@@ -187,7 +217,10 @@ describe("deletion", () => {
 
     // An answer citing the document, and one that doesn't.
     const ids = await withUser(t.ctx.pool, user.id, async (db) => {
-      const conv = await db.query<{ id: string }>("INSERT INTO conversations (user_id) VALUES ($1) RETURNING id", [user.id]);
+      const conv = await db.query<{ id: string }>(
+        "INSERT INTO conversations (user_id) VALUES ($1) RETURNING id",
+        [user.id],
+      );
       const insert = async (content: string, documentId: string) => {
         const m = await db.query<{ id: string }>(
           "INSERT INTO messages (conversation_id, user_id, role, content) VALUES ($1, $2, 'assistant', $3) RETURNING id",
@@ -200,23 +233,36 @@ describe("deletion", () => {
         );
         return m.rows[0]!.id;
       };
-      return { citing: await insert("Requests need 30 days notice ⟦c1⟧", doc.id), unrelated: await insert("Unrelated ⟦c1⟧", other.id) };
+      return {
+        citing: await insert("Requests need 30 days notice ⟦c1⟧", doc.id),
+        unrelated: await insert("Unrelated ⟦c1⟧", other.id),
+      };
     });
 
-    expect((await agent.get(`/api/documents/${doc.id}/delete-impact`)).body).toEqual({ answersToRedact: 1 });
+    expect((await agent.get(`/api/documents/${doc.id}/delete-impact`)).body).toEqual({
+      answersToRedact: 1,
+    });
     const res = await agent.delete(`/api/documents/${doc.id}`).set("Origin", ORIGIN);
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ redactedAnswers: 1 });
 
     const remaining = await withUser(t.ctx.pool, user.id, async (db) => ({
       documents: (await db.query("SELECT 1 FROM documents WHERE id = $1", [doc.id])).rowCount,
-      files: (await db.query("SELECT 1 FROM document_files WHERE document_id = $1", [doc.id])).rowCount,
+      files: (await db.query("SELECT 1 FROM document_files WHERE document_id = $1", [doc.id]))
+        .rowCount,
       chunks: (await db.query("SELECT 1 FROM chunks WHERE document_id = $1", [doc.id])).rowCount,
-      citations: (await db.query("SELECT 1 FROM message_citations WHERE document_id = $1", [doc.id])).rowCount,
-      citing: (await db.query("SELECT content, status FROM messages WHERE id = $1", [ids.citing])).rows[0],
-      unrelated: (await db.query("SELECT content, status FROM messages WHERE id = $1", [ids.unrelated])).rows[0],
+      citations: (
+        await db.query("SELECT 1 FROM message_citations WHERE document_id = $1", [doc.id])
+      ).rowCount,
+      citing: (await db.query("SELECT content, status FROM messages WHERE id = $1", [ids.citing]))
+        .rows[0],
+      unrelated: (
+        await db.query("SELECT content, status FROM messages WHERE id = $1", [ids.unrelated])
+      ).rows[0],
     }));
-    const jobs = await t.ctx.pool.query("SELECT 1 FROM ingest_jobs WHERE document_id = $1", [doc.id]);
+    const jobs = await t.ctx.pool.query("SELECT 1 FROM ingest_jobs WHERE document_id = $1", [
+      doc.id,
+    ]);
     expect(remaining).toEqual({
       documents: 0,
       files: 0,

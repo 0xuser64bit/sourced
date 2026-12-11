@@ -26,7 +26,10 @@ export async function createTestApp(
   extend: (ctx: AppContext) => Partial<AppContext> = () => ({}),
 ): Promise<TestApp> {
   const url = process.env.TEST_DATABASE_URL;
-  if (!url) throw new Error("TEST_DATABASE_URL is not set. Run `npm run db:up` and copy .env.example to .env.");
+  if (!url)
+    throw new Error(
+      "TEST_DATABASE_URL is not set. Run `npm run db:up` and copy .env.example to .env.",
+    );
 
   const config = loadConfig({
     ...process.env,
@@ -42,7 +45,13 @@ export async function createTestApp(
   const embedder = new FakeEmbedder();
   const base: AppContext = { config, pool, logger, embedder, notifyIngest: () => {} };
   const ctx: AppContext = { ...base, ...extend(base) };
-  const worker = new IngestWorker({ pool, embedder: ctx.embedder, logger, maxPages: 100, pollMs: 1000 });
+  const worker = new IngestWorker({
+    pool,
+    embedder: ctx.embedder,
+    logger,
+    maxPages: 100,
+    pollMs: 1000,
+  });
   const app = createApp(ctx);
 
   return {
@@ -65,6 +74,7 @@ export async function createTestApp(
 export async function signUp(app: Express, email: string, password = "correct horse battery") {
   const agent = request.agent(app);
   const res = await agent.post("/api/auth/signup").set("Origin", ORIGIN).send({ email, password });
-  if (res.status !== 201) throw new Error(`signup failed: ${res.status} ${JSON.stringify(res.body)}`);
+  if (res.status !== 201)
+    throw new Error(`signup failed: ${res.status} ${JSON.stringify(res.body)}`);
   return { agent, user: res.body.user as { id: string; email: string } };
 }

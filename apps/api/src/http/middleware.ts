@@ -47,9 +47,16 @@ export function checkOrigin(allowedOrigins: string[]): RequestHandler {
   return (req, _res, next) => {
     if (safe.has(req.method)) return next();
     const origin = req.get("origin");
-    if (origin) return next(allowedOrigins.includes(origin) ? undefined : forbidden("Cross-origin request blocked."));
+    if (origin)
+      return next(
+        allowedOrigins.includes(origin) ? undefined : forbidden("Cross-origin request blocked."),
+      );
     // No Origin header: not a modern browser form/fetch (e.g. curl), unless the browser says cross-site.
-    return next(req.get("sec-fetch-site") === "cross-site" ? forbidden("Cross-site request blocked.") : undefined);
+    return next(
+      req.get("sec-fetch-site") === "cross-site"
+        ? forbidden("Cross-site request blocked.")
+        : undefined,
+    );
   };
 }
 
@@ -75,8 +82,16 @@ export function idParam(req: Request, name = "id"): string {
   return parsed.data;
 }
 
-const sendError = (res: Response, status: number, code: string, message: string, details?: unknown) => {
-  const body: ApiErrorBody = { error: { code, message, ...(details === undefined ? {} : { details }) } };
+const sendError = (
+  res: Response,
+  status: number,
+  code: string,
+  message: string,
+  details?: unknown,
+) => {
+  const body: ApiErrorBody = {
+    error: { code, message, ...(details === undefined ? {} : { details }) },
+  };
   res.status(status).json(body);
 };
 
@@ -92,12 +107,18 @@ export function errorHandler(ctx: AppContext) {
     }
     if (err instanceof multer.MulterError) {
       if (err.code === "LIMIT_FILE_SIZE") {
-        return sendError(res, 413, "FILE_TOO_LARGE", `Files can be up to ${ctx.config.MAX_UPLOAD_MB} MB.`);
+        return sendError(
+          res,
+          413,
+          "FILE_TOO_LARGE",
+          `Files can be up to ${ctx.config.MAX_UPLOAD_MB} MB.`,
+        );
       }
       return sendError(res, 400, "BAD_UPLOAD", "Upload one file in the “file” field.");
     }
     const e = err as { type?: string; status?: number };
-    if (e.type === "entity.too.large") return sendError(res, 413, "TOO_LARGE", "Request body too large.");
+    if (e.type === "entity.too.large")
+      return sendError(res, 413, "TOO_LARGE", "Request body too large.");
     if (e.type === "entity.parse.failed") return sendError(res, 400, "BAD_JSON", "Malformed JSON.");
 
     req.log?.error({ err }, "unhandled error");

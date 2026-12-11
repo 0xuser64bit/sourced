@@ -9,7 +9,9 @@ export function parseText(data: Uint8Array, markdown: boolean): ParsedDocument {
   try {
     text = new TextDecoder("utf-8", { fatal: true }).decode(data);
   } catch {
-    throw new IngestError("This text file isn't valid UTF-8. Save it as UTF-8 and upload it again.");
+    throw new IngestError(
+      "This text file isn't valid UTF-8. Save it as UTF-8 and upload it again.",
+    );
   }
   if (text.includes("\u0000")) throw new IngestError("This doesn't look like a text file.");
 
@@ -45,7 +47,13 @@ export function parseText(data: Uint8Array, markdown: boolean): ParsedDocument {
       if (/^\s*\|.*\|\s*$/.test(line)) {
         flushParagraph();
         if (/^\s*\|?[\s:|-]+\|?\s*$/.test(line) && line.includes("-")) continue; // |---|---|
-        table.push(line.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim()));
+        table.push(
+          line
+            .trim()
+            .replace(/^\||\|$/g, "")
+            .split("|")
+            .map((c) => c.trim()),
+        );
         continue;
       }
       flushTable();

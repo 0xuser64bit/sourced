@@ -23,7 +23,10 @@ export interface WorkerDeps {
   maxPages: number;
   pollMs: number;
   /** Optional short description of a document, generated after it is ready. */
-  describe?: (input: { title: string; chunks: PreparedChunk[] }) => Promise<DocumentOverview | null>;
+  describe?: (input: {
+    title: string;
+    chunks: PreparedChunk[];
+  }) => Promise<DocumentOverview | null>;
 }
 
 const MAX_ATTEMPTS = 3;
@@ -116,7 +119,15 @@ export class IngestWorker {
       [STALE_LOCK_MINUTES],
     );
     const r = rows[0];
-    return r ? { id: r.id, documentId: r.document_id, userId: r.user_id, version: r.version, attempts: r.attempts } : null;
+    return r
+      ? {
+          id: r.id,
+          documentId: r.document_id,
+          userId: r.user_id,
+          version: r.version,
+          attempts: r.attempts,
+        }
+      : null;
   }
 
   async process(job: IngestJob): Promise<void> {
@@ -151,14 +162,21 @@ export class IngestWorker {
         chunk: { countTokens: (t) => embedder.countTokens(t) },
         onParseProgress: (done, total) => progress({ stage: "parsing", done, total }),
       });
-      if (prepared.chunks.length === 0) throw new IngestError("No readable text was found in this document.");
+      if (prepared.chunks.length === 0)
+        throw new IngestError("No readable text was found in this document.");
 
       // What gets embedded: title and section path give each chunk its context.
-      const texts = prepared.chunks.map((c) => [source.title, c.heading, c.content].filter(Boolean).join("\n"));
+      const texts = prepared.chunks.map((c) =>
+        [source.title, c.heading, c.content].filter(Boolean).join("\n"),
+      );
       const embeddings: number[][] = [];
       for (let i = 0; i < texts.length; i += EMBED_BATCH) {
         embeddings.push(...(await embedder.embedPassages(texts.slice(i, i + EMBED_BATCH))));
-        progress({ stage: "embedding", done: Math.min(i + EMBED_BATCH, texts.length), total: texts.length });
+        progress({
+          stage: "embedding",
+          done: Math.min(i + EMBED_BATCH, texts.length),
+          total: texts.length,
+        });
       }
 
       await progress.settle(); // no late progress write may land after "ready"
@@ -170,7 +188,10 @@ export class IngestWorker {
           [job.userId, job.documentId],
         );
         if (rows[0]?.version !== job.version) throw new Superseded();
-        await db.query("DELETE FROM chunks WHERE user_id = $1 AND document_id = $2", [job.userId, job.documentId]);
+        await db.query("DELETE FROM chunks WHERE user_id = $1 AND document_id = $2", [
+          job.userId,
+          job.documentId,
+        ]);
         await insertChunks(
           db,
           job.userId,
@@ -185,7 +206,10 @@ export class IngestWorker {
         });
         await db.query("DELETE FROM ingest_jobs WHERE id = $1", [job.id]);
       });
-      log.info({ chunks: prepared.chunks.length, pages: prepared.pageCount, ms: Date.now() - started }, "document ready");
+      log.info(
+        { chunks: prepared.chunks.length, pages: prepared.pageCount, ms: Date.now() - started },
+        "document ready",
+      );
 
       await this.addOverview(job, source.title, prepared.chunks);
     } catch (err) {
@@ -231,7 +255,11 @@ export class IngestWorker {
       ? (err as IngestError).message
       : "Something went wrong while processing this file. Try uploading it again.";
     await withUser(pool, job.userId, (db) =>
-      setStatus(db, job.userId, job.documentId, job.version, { status: "failed", error: message, progress: null }),
+      setStatus(db, job.userId, job.documentId, job.version, {
+        status: "failed",
+        error: message,
+        progress: null,
+      }),
     ).catch(() => undefined);
     await pool.query("DELETE FROM ingest_jobs WHERE id = $1", [job.id]);
   }

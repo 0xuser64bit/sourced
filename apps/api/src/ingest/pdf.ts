@@ -18,7 +18,10 @@ let pdfjs: Promise<PdfJs> | undefined;
 const loadPdfJs = () => (pdfjs ??= import("pdfjs-dist/legacy/build/pdf.mjs"));
 
 const require = createRequire(import.meta.url);
-const STANDARD_FONTS = path.join(path.dirname(require.resolve("pdfjs-dist/package.json")), "standard_fonts/");
+const STANDARD_FONTS = path.join(
+  path.dirname(require.resolve("pdfjs-dist/package.json")),
+  "standard_fonts/",
+);
 
 /** Text smaller than this (in points) can't be read by a person: it is treated as hidden. */
 const MIN_VISIBLE_SIZE = 1.5;
@@ -45,7 +48,9 @@ export async function parsePdf(data: Uint8Array, opts: PdfOptions): Promise<Pars
     await task.destroy().catch(() => undefined);
     const name = (err as { name?: string }).name;
     if (name === "PasswordException") {
-      throw new IngestError("This PDF is password-protected. Remove the password and upload it again.");
+      throw new IngestError(
+        "This PDF is password-protected. Remove the password and upload it again.",
+      );
     }
     throw new IngestError("This file couldn't be read as a PDF. It may be damaged.");
   }

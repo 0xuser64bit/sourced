@@ -68,7 +68,9 @@ export function documentRoutes(ctx: AppContext): Router {
     const file = await withUser(pool, user.id, (db) => repo.getDocumentFile(db, user.id, id));
     if (!file) throw notFound("That document");
     const inline = file.mimeType === "application/pdf" || file.mimeType.startsWith("text/");
-    const contentType = file.mimeType.startsWith("text/") ? "text/plain; charset=utf-8" : file.mimeType;
+    const contentType = file.mimeType.startsWith("text/")
+      ? "text/plain; charset=utf-8"
+      : file.mimeType;
     res.setHeader("Content-Type", contentType);
     res.setHeader(
       "Content-Disposition",
@@ -86,7 +88,9 @@ export function documentRoutes(ctx: AppContext): Router {
     const id = idParam(req);
     const impact = await withUser(pool, user.id, async (db) => {
       if (!(await repo.getDocument(db, user.id, id))) throw notFound("That document");
-      return { answersToRedact: await repo.countCitingAnswers(db, user.id, id) } satisfies DeleteImpact;
+      return {
+        answersToRedact: await repo.countCitingAnswers(db, user.id, id),
+      } satisfies DeleteImpact;
     });
     res.json(impact);
   });

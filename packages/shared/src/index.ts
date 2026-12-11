@@ -53,9 +53,7 @@ export const ACCEPTED_EXTENSIONS = [".pdf", ".docx", ".txt", ".md"] as const;
 export type DocumentStatus = "queued" | "processing" | "ready" | "failed";
 
 export type DocumentWarningCode =
-  | "HIDDEN_TEXT_REMOVED"
-  | "PAGES_WITHOUT_TEXT"
-  | "POSSIBLE_PROMPT_INJECTION";
+  "HIDDEN_TEXT_REMOVED" | "PAGES_WITHOUT_TEXT" | "POSSIBLE_PROMPT_INJECTION";
 
 export interface DocumentWarning {
   code: DocumentWarningCode;
@@ -111,7 +109,11 @@ export interface DeleteImpact {
 // ---------------------------------------------------------------------------
 
 export const askSchema = z.object({
-  content: z.string().trim().min(1, "Ask a question.").max(4000, "Keep questions under 4,000 characters."),
+  content: z
+    .string()
+    .trim()
+    .min(1, "Ask a question.")
+    .max(4000, "Keep questions under 4,000 characters."),
 });
 
 export type AskInput = z.infer<typeof askSchema>;

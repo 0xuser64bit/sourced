@@ -32,7 +32,9 @@ async function main() {
   const t0 = Date.now();
   embedder
     .ready()
-    .then(() => logger.info({ model: config.EMBEDDING_MODEL, ms: Date.now() - t0 }, "embedding model ready"))
+    .then(() =>
+      logger.info({ model: config.EMBEDDING_MODEL, ms: Date.now() - t0 }, "embedding model ready"),
+    )
     .catch((err: unknown) => logger.error({ err }, "embedding model failed to load"));
   if (config.WORKER_ENABLED) worker.start();
 

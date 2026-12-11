@@ -40,7 +40,8 @@ const sentenceSegmenter = new Intl.Segmenter("en", { granularity: "sentence" });
 const splitSentences = (text: string) =>
   [...sentenceSegmenter.segment(text)].map((s) => s.segment.trim()).filter(Boolean);
 
-const renderRow = (cells: string[]) => `| ${cells.map((c) => c.replace(/\|/g, "/") || " ").join(" | ")} |`;
+const renderRow = (cells: string[]) =>
+  `| ${cells.map((c) => c.replace(/\|/g, "/") || " ").join(" | ")} |`;
 
 export function chunkBlocks(blocks: Block[], options: Partial<ChunkOptions> = {}): Chunk[] {
   const opts = { ...DEFAULT_CHUNK_OPTIONS, ...options };

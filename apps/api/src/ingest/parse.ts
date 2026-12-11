@@ -23,7 +23,11 @@ export interface PrepareOptions {
   onParseProgress?: (done: number, total: number) => void;
 }
 
-export async function parseFile(kind: FileKind, data: Uint8Array, opts: PrepareOptions): Promise<ParsedDocument> {
+export async function parseFile(
+  kind: FileKind,
+  data: Uint8Array,
+  opts: PrepareOptions,
+): Promise<ParsedDocument> {
   switch (kind) {
     case "pdf":
       return parsePdf(data, {
@@ -54,7 +58,9 @@ export async function prepareDocument(
   const warnings = [...parsed.warnings];
   const flagged = chunks.filter((c) => c.flagged);
   if (flagged.length > 0) {
-    const pages = [...new Set(flagged.map((c) => c.pageStart).filter((p): p is number => p !== null))];
+    const pages = [
+      ...new Set(flagged.map((c) => c.pageStart).filter((p): p is number => p !== null)),
+    ];
     warnings.push({
       code: "POSSIBLE_PROMPT_INJECTION",
       message:

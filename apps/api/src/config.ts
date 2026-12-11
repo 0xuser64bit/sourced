@@ -1,8 +1,6 @@
 import { z } from "zod";
 
-const bool = z
-  .enum(["true", "false", "1", "0"])
-  .transform((v) => v === "true" || v === "1");
+const bool = z.enum(["true", "false", "1", "0"]).transform((v) => v === "true" || v === "1");
 
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -46,6 +44,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     ...c,
     ANTHROPIC_API_KEY: c.ANTHROPIC_API_KEY?.trim() || undefined,
     cookieSecure: c.COOKIE_SECURE ?? c.NODE_ENV === "production",
-    allowedOrigins: c.APP_ORIGIN.split(",").map((o) => o.trim()).filter(Boolean),
+    allowedOrigins: c.APP_ORIGIN.split(",")
+      .map((o) => o.trim())
+      .filter(Boolean),
   };
 }

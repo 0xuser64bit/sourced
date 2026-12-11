@@ -87,7 +87,8 @@ export function buildLines(page: PageRuns): Line[] {
     let prev: Run | null = null;
     for (const run of group) {
       const gap = prev ? run.x - (prev.x + prev.width) : 0;
-      const isColumnGap = seg !== null && gap > Math.max(1.1 * size, 6) && !LIST_MARKER.test(seg.text.trim());
+      const isColumnGap =
+        seg !== null && gap > Math.max(1.1 * size, 6) && !LIST_MARKER.test(seg.text.trim());
       if (!seg || isColumnGap) {
         seg = { x0: run.x, x1: run.x + run.width, text: run.text };
         segments.push(seg);
@@ -109,7 +110,8 @@ export function buildLines(page: PageRuns): Line[] {
 // ---------------------------------------------------------------------------
 
 const PAGE_NUMBER = /^(page\s*)?#+(\s*(of|\/)\s*#+)?$|^[-–]\s*#+\s*[-–]$/i;
-const marginKey = (line: Line) => lineText(line, " ").toLowerCase().replace(/\d+/g, "#").replace(/\s+/g, " ");
+const marginKey = (line: Line) =>
+  lineText(line, " ").toLowerCase().replace(/\d+/g, "#").replace(/\s+/g, " ");
 
 export function removeRunningHeaders(pages: { page: PageRuns; lines: Line[] }[]): void {
   const inMargin = (line: Line, height: number) => line.y > height * 0.92 || line.y < height * 0.08;
@@ -202,8 +204,12 @@ function buildBands(lines: Line[]): Line[][] {
   for (const line of lines) {
     const band = bands.at(-1);
     const prev = band?.at(-1);
-    const close = prev !== undefined && prev.y >= line.y && prev.y - line.y <= 1.45 * Math.max(prev.size, line.size);
-    const sizeChange = prev !== undefined && Math.max(prev.size, line.size) / Math.min(prev.size, line.size) > 1.15;
+    const close =
+      prev !== undefined &&
+      prev.y >= line.y &&
+      prev.y - line.y <= 1.45 * Math.max(prev.size, line.size);
+    const sizeChange =
+      prev !== undefined && Math.max(prev.size, line.size) / Math.min(prev.size, line.size) > 1.15;
     const newListItem =
       line.segments.length === 1 &&
       LIST_ITEM_START.test(line.segments[0]!.text) &&
@@ -231,7 +237,10 @@ function columnIntervals(segments: Segment[], tableWidth: number): [number, numb
 }
 
 const distinctColumns = (band: Line[], tableWidth: number) =>
-  columnIntervals(band.flatMap((l) => l.segments), tableWidth).length;
+  columnIntervals(
+    band.flatMap((l) => l.segments),
+    tableWidth,
+  ).length;
 
 type BandKind = "rows" | "row" | "text";
 
@@ -413,7 +422,9 @@ export function measureFonts(lines: Line[]): LayoutOptions {
       bodySize = size;
     }
   }
-  const headingSizes = [...charsBySize.keys()].filter((s) => s >= bodySize * 1.15).sort((a, b) => b - a);
+  const headingSizes = [...charsBySize.keys()]
+    .filter((s) => s >= bodySize * 1.15)
+    .sort((a, b) => b - a);
   return { bodySize, headingSizes };
 }
 

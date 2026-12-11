@@ -1,4 +1,10 @@
-import type { DocumentInfo, DocumentOverview, DocumentProgress, DocumentStatus, DocumentWarning } from "@sourced/shared";
+import type {
+  DocumentInfo,
+  DocumentOverview,
+  DocumentProgress,
+  DocumentStatus,
+  DocumentWarning,
+} from "@sourced/shared";
 import type { Db } from "../db/pool.js";
 import { toVector } from "../db/pool.js";
 
@@ -51,7 +57,12 @@ export async function listDocuments(db: Db, userId: string): Promise<DocumentInf
   return rows.map(toDocumentInfo);
 }
 
-export async function getDocument(db: Db, userId: string, id: string, forUpdate = false): Promise<DocumentInfo | null> {
+export async function getDocument(
+  db: Db,
+  userId: string,
+  id: string,
+  forUpdate = false,
+): Promise<DocumentInfo | null> {
   const { rows } = await db.query<DocumentRow>(
     `SELECT ${COLUMNS} FROM documents WHERE user_id = $1 AND id = $2 ${forUpdate ? "FOR UPDATE" : ""}`,
     [userId, id],
@@ -106,7 +117,12 @@ export async function insertDocument(db: Db, userId: string, file: NewFile): Pro
  * chunks are deleted (so it can never be retrieved again), its file is overwritten, pending
  * work on it is cancelled, and the new version is queued.
  */
-export async function replaceDocumentFile(db: Db, userId: string, id: string, file: NewFile): Promise<DocumentInfo> {
+export async function replaceDocumentFile(
+  db: Db,
+  userId: string,
+  id: string,
+  file: NewFile,
+): Promise<DocumentInfo> {
   await db.query("DELETE FROM chunks WHERE user_id = $1 AND document_id = $2", [userId, id]);
   await db.query("DELETE FROM ingest_jobs WHERE document_id = $1", [id]);
   const { rows } = await db.query<DocumentRow>(
@@ -149,7 +165,11 @@ export async function countCitingAnswers(db: Db, userId: string, id: string): Pr
  * answers that cited it are blanked and marked redacted (their citations go too), then the
  * document row is deleted, which cascades to its file, chunks, jobs and citations.
  */
-export async function deleteDocument(db: Db, userId: string, id: string): Promise<{ redactedAnswers: number }> {
+export async function deleteDocument(
+  db: Db,
+  userId: string,
+  id: string,
+): Promise<{ redactedAnswers: number }> {
   const { rows } = await db.query<{ id: string }>(
     `UPDATE messages SET content = '', status = 'redacted'
       WHERE user_id = $1
@@ -159,10 +179,10 @@ export async function deleteDocument(db: Db, userId: string, id: string): Promis
   );
   const redacted = rows.map((r) => r.id);
   if (redacted.length > 0) {
-    await db.query("DELETE FROM message_citations WHERE user_id = $1 AND message_id = ANY($2::uuid[])", [
-      userId,
-      redacted,
-    ]);
+    await db.query(
+      "DELETE FROM message_citations WHERE user_id = $1 AND message_id = ANY($2::uuid[])",
+      [userId, redacted],
+    );
   }
   await db.query("DELETE FROM documents WHERE user_id = $1 AND id = $2", [userId, id]);
   return { redactedAnswers: redacted.length };
@@ -173,14 +193,21 @@ export async function getDocumentFile(
   userId: string,
   id: string,
 ): Promise<{ data: Buffer; filename: string; mimeType: string; version: number } | null> {
-  const { rows } = await db.query<{ data: Buffer; filename: string; mime_type: string; version: number }>(
+  const { rows } = await db.query<{
+    data: Buffer;
+    filename: string;
+    mime_type: string;
+    version: number;
+  }>(
     `SELECT f.data, d.filename, d.mime_type, d.version
        FROM document_files f JOIN documents d ON d.id = f.document_id
       WHERE d.user_id = $1 AND d.id = $2`,
     [userId, id],
   );
   const r = rows[0];
-  return r ? { data: r.data, filename: r.filename, mimeType: r.mime_type, version: r.version } : null;
+  return r
+    ? { data: r.data, filename: r.filename, mimeType: r.mime_type, version: r.version }
+    : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -269,11 +296,15 @@ export async function markReady(
   );
 }
 
-export async function setOverview(db: Db, userId: string, id: string, version: number, overview: DocumentOverview) {
-  await db.query("UPDATE documents SET overview = $4 WHERE user_id = $1 AND id = $2 AND version = $3", [
-    userId,
-    id,
-    version,
-    JSON.stringify(overview),
-  ]);
+export async function setOverview(
+  db: Db,
+  userId: string,
+  id: string,
+  version: number,
+  overview: DocumentOverview,
+) {
+  await db.query(
+    "UPDATE documents SET overview = $4 WHERE user_id = $1 AND id = $2 AND version = $3",
+    [userId, id, version, JSON.stringify(overview)],
+  );
 }

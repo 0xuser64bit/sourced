@@ -40,13 +40,16 @@ export function authRoutes(ctx: AppContext): Router {
     limit: config.NODE_ENV === "test" ? 10_000 : 30,
     standardHeaders: "draft-8",
     legacyHeaders: false,
-    message: { error: { code: "RATE_LIMITED", message: "Too many attempts. Try again in a few minutes." } },
+    message: {
+      error: { code: "RATE_LIMITED", message: "Too many attempts. Try again in a few minutes." },
+    },
   });
 
   router.post("/signup", credentialLimiter, async (req, res) => {
     const { email, password } = parse(signupSchema, req.body);
     const row = await insertUser(pool, email, await hashPassword(password));
-    if (!row) throw conflict("EMAIL_TAKEN", "An account with this email already exists. Try signing in.");
+    if (!row)
+      throw conflict("EMAIL_TAKEN", "An account with this email already exists. Try signing in.");
     const user = toUser(row);
     await startSession(res, user);
     res.status(201).json({ user });
@@ -55,7 +58,9 @@ export function authRoutes(ctx: AppContext): Router {
   router.post("/login", credentialLimiter, async (req, res) => {
     const { email, password } = parse(loginSchema, req.body);
     const row = await findUserByEmail(pool, email);
-    const ok = row ? await verifyPassword(password, row.password_hash) : (await burnPasswordCheck(password), false);
+    const ok = row
+      ? await verifyPassword(password, row.password_hash)
+      : (await burnPasswordCheck(password), false);
     if (!row || !ok) throw unauthorized("Email or password is incorrect.");
     const user = toUser(row);
     await startSession(res, user);
