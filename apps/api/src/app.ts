@@ -17,8 +17,16 @@ export function createApp(ctx: AppContext): express.Express {
   // private address. Trust only that hop, which keeps per-IP rate limits per client.
   app.set("trust proxy", "loopback, uniquelocal");
   app.disable("x-powered-by");
+  // No conditional caching either: a 304 means the browser kept a copy.
+  app.set("etag", false);
 
   app.use(helmet());
+  // Nothing from the API may be kept in browser or proxy caches: a deleted document, or an
+  // answer that quoted it, must not survive on disk somewhere.
+  app.use((_req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    next();
+  });
   app.use(
     pinoHttp({
       logger: ctx.logger,

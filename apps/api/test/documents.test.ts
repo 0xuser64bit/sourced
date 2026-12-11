@@ -107,6 +107,22 @@ describe("upload and ingestion", () => {
   });
 });
 
+describe("caching", () => {
+  it("tells browsers and proxies not to store any API response", async () => {
+    const { agent } = await signUp(t.app, "a@example.com");
+    const doc = await uploadReady(agent, "policy.md", policyText(1));
+    for (const path of [
+      "/api/documents",
+      `/api/documents/${doc.id}`,
+      `/api/documents/${doc.id}/file`,
+    ]) {
+      const res = await agent.get(path);
+      expect(res.headers["cache-control"], path).toMatch(/no-store/);
+      expect(res.headers.etag, path).toBeUndefined();
+    }
+  });
+});
+
 describe("privacy between users", () => {
   it("never shows, serves, changes or deletes another user's document", async () => {
     const a = await signUp(t.app, "a@example.com");
