@@ -39,9 +39,13 @@ These are the product. A change that weakens one is a bug even if tests pass.
 
 ## Commands
 
+- `npm start`: build and run everything in Docker (db, api, web) on http://localhost:3000.
 - `npm run db:up`: start Postgres (docker compose, port 5433).
 - `npm run dev`: API on :4000 and web on :3000 with reload.
 - `npm test`: unit + integration tests. Integration tests need the database running.
+- `npm run eval -- --retrieval-only`: retrieval eval over the samples (offline). Without the
+  flag it also grades answers and needs `ANTHROPIC_API_KEY`. Run it after changing parsing,
+  chunking, retrieval or prompts.
 - `npm run typecheck` and `npm run lint` must pass before every commit.
 
 ## Conventions
