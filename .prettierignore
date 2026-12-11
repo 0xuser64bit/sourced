@@ -4,3 +4,5 @@ dist
 coverage
 package-lock.json
 *.pdf
+.claude/
+samples/
