@@ -1,9 +1,15 @@
-import { Router, type CookieOptions, type Response } from "express";
+import { Router, type Response } from "express";
 import { rateLimit } from "express-rate-limit";
 import { deleteAccountSchema, loginSchema, signupSchema, type User } from "@sourced/shared";
 import type { AppContext } from "../context.js";
 import { conflict, unauthorized } from "../lib/errors.js";
-import { SESSION_COOKIE, currentUser, parse, requireUser } from "../http/middleware.js";
+import {
+  SESSION_COOKIE,
+  currentUser,
+  parse,
+  requireUser,
+  sessionCookieOptions,
+} from "../http/middleware.js";
 import { burnPasswordCheck, hashPassword, verifyPassword } from "./password.js";
 import {
   createSession,
@@ -19,12 +25,7 @@ export function authRoutes(ctx: AppContext): Router {
   const router = Router();
   const { config, pool } = ctx;
 
-  const cookieOptions: CookieOptions = {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: config.cookieSecure,
-    path: "/",
-  };
+  const cookieOptions = sessionCookieOptions(config);
 
   const startSession = async (res: Response, user: User) => {
     const token = await createSession(pool, user.id, config.SESSION_TTL_DAYS);

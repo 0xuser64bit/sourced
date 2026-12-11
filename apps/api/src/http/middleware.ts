@@ -1,8 +1,9 @@
-import type { NextFunction, Request, RequestHandler, Response } from "express";
+import type { CookieOptions, NextFunction, Request, RequestHandler, Response } from "express";
 import multer from "multer";
 import { z } from "zod";
 import type { ApiErrorBody, User } from "@sourced/shared";
 import { resolveSession } from "../auth/repo.js";
+import type { Config } from "../config.js";
 import type { AppContext } from "../context.js";
 import { AppError, badRequest, forbidden, unauthorized } from "../lib/errors.js";
 
@@ -17,13 +18,20 @@ declare global {
 
 export const SESSION_COOKIE = "sourced_session";
 
+export function sessionCookieOptions(config: Config): CookieOptions {
+  return { httpOnly: true, sameSite: "lax", secure: config.cookieSecure, path: "/" };
+}
+
 /** Attaches `req.user` when the request carries a valid session cookie. */
 export function loadUser(ctx: AppContext): RequestHandler {
-  return async (req, _res, next) => {
+  return async (req, res, next) => {
     const token: unknown = req.cookies?.[SESSION_COOKIE];
-    if (typeof token === "string" && token.length > 0 && token.length < 200) {
+    if (typeof token !== "string" || token.length === 0) return next();
+    if (token.length < 200) {
       req.user = (await resolveSession(ctx.pool, token, ctx.config.SESSION_TTL_DAYS)) ?? undefined;
     }
+    // An expired or unknown session: drop the cookie so the browser stops sending it.
+    if (!req.user) res.clearCookie(SESSION_COOKIE, sessionCookieOptions(ctx.config));
     next();
   };
 }

@@ -34,6 +34,16 @@ describe("auth", () => {
     expect(cookie).toMatch(/SameSite=Lax/);
   });
 
+  it("clears a session cookie that no longer matches a session", async () => {
+    const res = await request(t.app)
+      .get("/api/auth/me")
+      .set("Cookie", "sourced_session=stale-token");
+    expect(res.status).toBe(401);
+    expect(String(res.headers["set-cookie"])).toMatch(
+      /sourced_session=;.*Expires=Thu, 01 Jan 1970/,
+    );
+  });
+
   it("rejects a duplicate email regardless of case", async () => {
     await signUp(t.app, "dup@example.com");
     const res = await request(t.app)
