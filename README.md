@@ -4,7 +4,7 @@ Chat with your own documents. Sign up, upload PDFs, Word files or Markdown, and 
 questions. Every claim in an answer links to the sentence or table row it came from. When
 the documents don't say, the app says it couldn't find the answer rather than guessing.
 
-- **Run it:** [one command](#run-it), with [Claude or another model provider](#choosing-a-model-provider)
+- **Run it:** [live at https://sourced-lovat.vercel.app](#deployment), or locally with [one command](#run-it), with [Claude or another model provider](#choosing-a-model-provider)
 - **How it works:** [pipeline](#how-it-works) and [how each requirement is met](#the-brief-point-by-point)
 - **Why it's built this way:** [decisions and trade-offs](#decisions-and-trade-offs)
 - **Not built and why:** [left out](#what-i-left-out-and-why); **what could go wrong:** [risks](#biggest-risks)
@@ -51,6 +51,47 @@ npm test             # 105 unit and integration tests (needs the database)
 npm run typecheck && npm run lint
 npm run eval -- --retrieval-only   # offline retrieval eval; drop the flag to grade answers too
 ```
+
+## Deployment
+
+The live version at https://sourced-lovat.vercel.app runs in two places:
+
+- **Web app on Vercel**, built from `apps/web` ([`apps/web/vercel.json`](apps/web/vercel.json)).
+  Its one setting is `API_URL`. Vercel forwards `/api/*` there, so the browser still sees a
+  single origin and the session cookie stays first-party.
+- **API and database on a small Linux server** (an Oracle Cloud ARM VM) with Docker, using
+  [`docker-compose.deploy.yml`](docker-compose.deploy.yml) on top of the normal compose
+  file. The API listens only on 127.0.0.1 behind Caddy, which serves HTTPS, and the
+  database has no port outside Docker. Files, chunks and vectors stay in that one Postgres,
+  so delete still means gone.
+
+Why not all of it on Vercel: the API is a long-running process. It processes uploads in
+the background, runs the embedding model in-process (about 750 MB of memory at rest) and
+keeps files in Postgres. Vercel functions are short-lived; fitting them would mean a job
+queue and a hosted embedding API, which sends document text to one more provider.
+
+On the server:
+
+```bash
+git clone https://github.com/0xuser64bit/sourced && cd sourced
+# .env: LLM_PROVIDER, LLM_API_KEY, APP_ORIGIN=https://<the web app>, and two generated
+# passwords: APP_DB_PASSWORD and POSTGRES_SUPERUSER_PASSWORD (openssl rand -hex 24)
+docker compose -f docker-compose.yml -f docker-compose.deploy.yml up -d --build db api
+```
+
+And a Caddy site in front of it:
+
+```
+api.example.com {
+	reverse_proxy 127.0.0.1:4400 {
+		flush_interval -1  # answers stream as server-sent events
+	}
+}
+```
+
+What this setup doesn't have yet: a second server or database backups (one VM holds
+everything), and per-person sign-in limits. Sign-in attempts are limited per IP (30 per 15
+minutes), and behind Vercel that IP is Vercel's, so people can share a limit.
 
 ## Choosing a model provider
 
