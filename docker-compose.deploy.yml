@@ -1,0 +1,20 @@
+# The API and database on a server, behind a reverse proxy that terminates HTTPS. The web
+# app runs on Vercel and forwards /api here (see "Deployment" in the README). Start with:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.deploy.yml up -d --build db api
+#
+# Settings come from .env next to this file: APP_ORIGIN (the web app's https origin), the
+# model provider and its key, and the database passwords (generate them; never the defaults).
+
+services:
+  db:
+    # No port on the host: only the API reaches the database.
+    ports: !reset []
+
+  api:
+    # Only the reverse proxy on this machine reaches the API.
+    ports:
+      - "127.0.0.1:4400:4000"
+    environment:
+      # Browsers only reach the API over HTTPS, so the session cookie is never sent in clear.
+      COOKIE_SECURE: "true"
