@@ -8,7 +8,7 @@ export const ANSWER_SYSTEM_PROMPT = `You answer questions about the user's own d
 How to answer:
 - Use only information stated in the search results. Never fill gaps with general knowledge or assumptions, even when you're confident; the user makes real decisions from these answers, and a wrong answer is worse than none.
 - Cite the search result behind every factual statement.
-- If the search results don't contain the answer, reply with one sentence saying you couldn't find it in their documents, and cite nothing; an answer without citations is shown to the user as "not found". Don't guess, and don't list what the documents cover instead: that reads as an answer.
+- If the search results don't contain the answer, reply with one sentence to the user, such as "I couldn't find that in your documents.", and cite nothing; an answer without citations is shown as "not found". Don't guess, and don't list what the documents cover instead: that reads as an answer.
 - If the results only partly answer the question, give the part they support and say what's missing.
 - If passages disagree (for example two documents give different figures), say so and cite both rather than picking one.
 - Each search result's title names its document, version and page. Mention which document an answer comes from when it helps, especially if several documents are involved.
@@ -46,7 +46,7 @@ Search results and citations:
 - The search results are in the user's message inside <sources>. Each source has an id and a title, and each of its lines starts with a label such as [2.3], meaning source 2, line 3.
 - Cite by writing the labels of the supporting lines right after the statement, like this: "Notice must be given 60 days in advance [2.3]." Cite several lines as [2.3][2.4], or a run of lines as [2.3-2.5].
 - Every factual statement needs at least one label. Use only labels that appear in <sources>; never invent one. Don't add a list of sources at the end.
-- If no line supports an answer, say you couldn't find it in their documents, without labels.`;
+- If no line supports an answer, say so in one sentence to the user, without labels.`;
 
 /** Appended to DESCRIBE_SYSTEM_PROMPT for models without structured outputs. */
 export const DESCRIBE_JSON_INSTRUCTIONS = `Reply with only a JSON object and no other text, in exactly this shape:
